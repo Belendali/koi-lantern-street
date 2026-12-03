@@ -44,7 +44,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ================= the four worlds =================
-const LEN = 170; // length of each street; the gate to the next world stands at z = -LEN
+const LEN = 85; // length of each street; the gate to the next world stands at z = -LEN
 const WORLDS = [
   { key: 'koi', name: '鱼灯夜街', seed: 20261203, flyer: 'koi',
     bg: 0x0a0610, fog: 0x5a2a12, glowC: 0xff7a2a, exposure: .92, star: 0xfff0d8,
@@ -521,8 +521,8 @@ function craneMaker() {
   };
 }
 function spawnAll(make, sz) {
-  for (let i = 0; i < 3; i++) make(R(...sz.big), new V3((i % 2 ? 1 : -1) * R(.6, 1.8), [10, 13, 9][i], -12 + i * 5), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
-  for (let z = -32, i = 0; z > -LEN + 24; z -= R(30, 42), i++) make(R(...sz.big), new V3((i % 2 ? 1 : -1) * R(.6, 1.8), R(8.5, 14), z), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
+  for (let i = 0; i < (sz.nHero ?? 3); i++) make(R(...sz.big), new V3((i % 2 ? 1 : -1) * R(.6, 1.8), [10, 13, 9][i], -12 + i * 5), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
+  for (let z = -30, i = 0; z > -LEN + 18; z -= R(26, 34), i++) make(R(...sz.big), new V3((i % 2 ? 1 : -1) * R(.6, 1.8), R(8.5, 14), z), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
   for (let i = 0; i < sz.nMid; i++) make(R(...sz.mid), new V3(R(-2.6, 2.6), R(7, 17), R(-LEN + 15, -6)), R(1.5, 3), R(5, 12), R(.5, 1.4), R(-.25, .25));
   for (let i = 0; i < sz.nSmall; i++) make(R(...sz.small), new V3(R(-3, 3), R(6, 19), R(-LEN + 10, -20)), R(1.5, 3), R(8, 18), R(.5, 1.5), R(-.25, .25));
 }
@@ -639,21 +639,21 @@ function buildWorld(i) {
 
   // what flies here
   if (th.flyer === 'koi') {
-    spawnAll(koiMaker([0, 0, 0, 1, 2].map(koiTex), finTex('255,236,210', '255,170,110', '240,80,30'), .28), { big: [4.4, 6.6], mid: [1.8, 3.4], small: [.8, 1.6], nMid: 9, nSmall: 7 });
+    spawnAll(koiMaker([0, 0, 0, 1, 2].map(koiTex), finTex('255,236,210', '255,170,110', '240,80,30'), .28), { big: [4.4, 6.6], mid: [1.8, 3.4], small: [.8, 1.6], nMid: 5, nSmall: 4 });
   } else if (th.flyer === 'jelly') {
-    spawnAll(jellyMaker(), { big: [2.2, 3.2], mid: [1, 1.8], small: [.45, .85], nMid: 11, nSmall: 10 });
+    spawnAll(jellyMaker(), { big: [2.2, 3.2], mid: [1, 1.8], small: [.45, .85], nHero: 1, nMid: 3, nSmall: 3 });
     const fishK = koiMaker([koiTex('silver')], finTex('235,245,255', '190,215,255', '120,160,230'), .55);
-    for (let k = 0; k < 14; k++) fishK(R(.6, 1.3), new V3(R(-3, 3), R(7, 17), R(-LEN + 10, 4)), R(1.5, 3), R(6, 14), R(.4, 1), R(-.25, .25));
+    for (let k = 0; k < 8; k++) fishK(R(.6, 1.3), new V3(R(-3, 3), R(7, 17), R(-LEN + 10, 4)), R(1.5, 3), R(6, 14), R(.4, 1), R(-.25, .25));
     const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, color: new THREE.Color(1.6, 1.65, 1.8), fog: false, depthWrite: false, transparent: true }));
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0x6a9cff, fog: false, depthWrite: false, transparent: true, opacity: .55, blending: THREE.AdditiveBlending }));
     moon.scale.set(16, 16, 1); halo.scale.set(52, 52, 1); B.group.add(halo, moon);
     B.ticks.push(() => { moon.position.set(me.x + 12, 64, me.z - 120); halo.position.copy(moon.position); });
   } else if (th.flyer === 'butterfly') {
-    spawnAll(butterflyMaker(), { big: [3, 4.4], mid: [1.4, 2.2], small: [.6, 1.1], nMid: 14, nSmall: 12 });
+    spawnAll(butterflyMaker(), { big: [3, 4.4], mid: [1.4, 2.2], small: [.6, 1.1], nMid: 8, nSmall: 7 });
   } else {
-    spawnAll(craneMaker(), { big: [1.6, 2.2], mid: [.8, 1.2], small: [.4, .6], nMid: 8, nSmall: 8 });
+    spawnAll(craneMaker(), { big: [1.6, 2.2], mid: [.8, 1.2], small: [.4, .6], nMid: 5, nSmall: 5 });
     const sm = new THREE.MeshBasicMaterial({ map: leafTex, color: new THREE.Color(1.25, 1.5, .75), transparent: true, alphaTest: .3, side: THREE.DoubleSide });
-    for (let k = 0; k < 30; k++) {
+    for (let k = 0; k < 16; k++) {
       const g = new THREE.Mesh(pick(sprigGeos), sm), c = new V3(R(-4, 4), R(8, 18), R(-LEN + 10, 8)), ph = rnd() * 6.28, sp = R(.1, .25);
       g.scale.setScalar(R(1, 2.2)); B.group.add(g);
       B.flyers.push({ update: t => { g.position.set(c.x + Math.sin(t * sp + ph) * 1.5, c.y + Math.sin(t * sp * 1.3 + ph) * .8, c.z + Math.cos(t * sp * .7 + ph) * 2.5); g.rotation.set(Math.sin(t * .3 + ph) * .4, t * .15 + ph, Math.cos(t * .25 + ph) * .3); } });
@@ -777,7 +777,7 @@ function updateTransition(now) {
     scene.fog.color.copy(cTmp.set(th.fog)).lerp(th.mist, k);
     if (e === 0) TR.state = 'idle';
   } else {
-    k = TR.state === 'out' ? 1 : Math.pow(THREE.MathUtils.clamp(1 - (me.z + LEN - 1) / 34, 0, 1), 2);
+    k = TR.state === 'out' ? 1 : Math.pow(THREE.MathUtils.clamp(1 - (me.z + LEN - 1) / 26, 0, 1), 2);
     scene.fog.color.copy(cTmp.set(th.fog)).lerp(nx.mist, k);
     if (TR.state === 'idle' && me.z < -LEN + 1.2) {
       TR.state = 'out'; TR.t0 = now;
