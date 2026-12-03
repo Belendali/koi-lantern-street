@@ -64,7 +64,7 @@ const WORLDS = [
     win: [1.0, 1.1, 1.35], wp: { lit: ['#e0f0ff', '#3b6fc4'], shop: ['#c4e2ff', '#2a4f9a'], dim: '#0e1a38', line: '#0a1428', frame: '#081020', cloth: '#1d3f8c' },
     banner: [0x1d4aa0, 0x061840], stoneHue: 220, mirror: 0x8aa2d8, dust: 0x9fd4ff, umb: 0x9cc0f0, people: 0x0a0e1a,
     stoneW: 0x6a7698, glowBox: [1.0, 1.08, 1.3], fall: [.6, .8, 1.15], rock: 0x22263a,
-    floor: { type: 'water', base: '#0a1a40', line: 'rgba(170,200,255,.6)', tile: 9, op: .3, refl: .78, dist: .006 }, walkway: { x: [5, 6.1], y: .5, yP: .45, trioX: -5.5 },
+    floor: { type: 'water', base: '#0a1a40', line: 'rgba(170,200,255,.6)', tile: 9, op: .34, refl: .66, dist: .006 }, walkway: { x: [5, 6.1], y: .5, yP: .45, trioX: -5.5 },
     moon: { col: [.84, .88, .97], halo: 0x5a86e0, haloOp: .26, x: 12, y: 64, s: 15 },
     sign: { words: ['海月', '夜市', '月海', '灯市', '水母', '潮声', '月光', '浮游', '星河', '渔火', '海灯', '听潮', '浪花', '月下', '汐语', '鲸歌'], bgs: ['#13306e', '#e8f0ff', '#0c1f4a', '#1d4aa0'], inks: ['#eaf3ff', '#13306e', '#cfe4ff', '#eaf3ff'], border: '#9cc4ff' },
     lan: { g: ['#101c40', '#7aa4e0', '#e4eeff'], rib: 'rgba(30,60,140,.22)', motif: 'waves', types: [[5, .55], [0, .45]],
@@ -90,20 +90,20 @@ const WORLDS = [
     win: [1.15, .98, .8], wp: { lit: ['#fff2dc', '#d8a060'], shop: ['#ffe8c8', '#b07840'], dim: '#4a3424', line: '#9a7038', frame: '#7a5a2a', cloth: '#d86a8a' },
     banner: [0xf0b0c0, 0x40101a], stoneHue: 30, mirror: 0x9a8478, dust: 0xffd0a0, umb: 0xe8a0b0, people: 0x1a120e,
     stoneW: 0xcfc6b8, glowBox: [1.25, 1.0, .78], blossom: [1.1, .5, .66], fall: [.95, .88, .8], rock: 0x3a3430,
-    floor: { type: 'marble', tile: 6, op: .87, refl: .55 }, walkway: { x: [4.0, 5.2], y: 0, yP: -.75, trioX: -4.3 },
+    floor: { type: 'woven', tile: 2.6, op: .93, refl: .3 }, walkway: { x: [4.0, 5.2], y: 0, yP: -.75, trioX: -4.3 },
     moon: { col: [.86, .82, .76], halo: 0xe0a070, haloOp: .24, x: 14, y: 58, s: 11 },
     sign: { words: ['莲灯', '月门', '清池', '莲心', '花间', '月华', '荷风', '流光', '莲台', '照水', '清芬', '玉阶', '金莲', '映月', '浮香', '静好'], bgs: ['#f4ecdc', '#8a6a30', '#fff6ea', '#c04a6a'], inks: ['#8a5a20', '#fff4e0', '#a05a3a', '#fff0f4'], border: '#d8b070' },
     lan: { g: ['#6a3a20', '#f0c8a8', '#fff6ee'], rib: 'rgba(160,90,40,.12)', motif: 'lotus', types: [[5, 1]],
       cols: { peach: [1.5, 1.1, .82], warm: [1.55, 1.2, .72], pink: [1.5, .95, .98] }, pick: ['peach', 'warm', 'warm', 'pink'], trim: [0xc8a050, 0x2a1a08] } },
   // a pale stone path between two water channels, bamboo groves, a white arcade and pavilions
   { key: 'crane', name: '竹鹤灯巷', seed: 8086, flyer: 'crane', arch: 'bamboo', xLim: 2.8,
-    bg: 0x050805, fog: 0x3a3a12, glowC: 0xd8d060, exposure: .84, star: 0xfff8d8,
+    bg: 0x050805, fog: 0x2e3412, glowC: 0xd8d060, exposure: .76, star: 0xfff8d8,
     hemi: [0xfff0a0, 0x101a06], under: 0xd8e070, topL: 0xfff0c0, point: 0xffd070,
     wood: [0x4a3216, 0x1a1004], slab: 0x5e4420, dark: 0x1e1508, tile: 0x16120a,
     win: [1.15, 1.0, .6], wp: { lit: ['#fff2c0', '#c79a2a'], shop: ['#ffe7a0', '#7a5a10'], dim: '#2a2208', line: '#1e1a06', frame: '#141005', cloth: '#2f6a2a' },
     banner: [0x2f6a2a, 0x0a2008], stoneHue: 50, mirror: 0x8a8460, dust: 0xffe080, umb: 0x7a9a40, people: 0x0e0c06,
     stoneW: 0xb8b09c, glowBox: [1.2, 1.02, .62],
-    floor: { type: 'water', base: '#0c1a10', line: 'rgba(200,230,160,.5)', tile: 9, op: .38, refl: .7, dist: .005 }, walkway: { x: [2.1, 2.9], y: .08, yP: -.75, trioX: -7.4, trioY: 5.45 },
+    floor: { type: 'water', base: '#0c1a10', line: 'rgba(200,230,160,.5)', tile: 9, op: .42, refl: .6, dist: .005 }, walkway: { x: [2.1, 2.9], y: .08, yP: -.75, trioX: -7.4, trioY: 5.45 },
     moon: { col: [.86, .85, .76], halo: 0xc8d070, haloOp: .24, x: -10, y: 62, s: 10 },
     sign: { words: ['竹鹤', '灯巷', '清风', '竹影', '鹤鸣', '青云', '松竹', '翠微', '听竹', '闲云', '鹤归', '竹里', '清欢', '雅集', '茶寮', '长亭'], bgs: ['#1f4a1f', '#f4ecd0', '#2f6a2a', '#3a2a10'], inks: ['#f6e7b0', '#1f4a1f', '#fff4c8', '#f6e7b0'], border: '#d8c070' },
     lan: { g: ['#2e260c', '#cdbd78', '#eadfb4'], rib: 'rgba(120,90,20,.2)', motif: 'bamboo', types: [[2, .75], [5, .25]],
@@ -227,6 +227,24 @@ function floorTex(th) {
     x.fillStyle = F.base; x.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 170; i++) { const y = R(0, 510), xx = R(0, 420), w = R(30, 90), g = x.createLinearGradient(xx, 0, xx + w, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, F.line); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = R(.12, .45); x.fillStyle = g; x.fillRect(xx, y, w, R(1, 2.2)); }
     x.globalAlpha = 1;
+  } else if (F.type === 'woven') {
+    // ajiro: blocks of five bamboo strips, each block turned 90 degrees from its neighbours
+    x.fillStyle = '#3a2610'; x.fillRect(0, 0, 512, 512);
+    const BS = 128, n = 5, sw = BS / n;
+    for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
+      const hor = (bx + by) % 2 === 0, px = bx * BS, py = by * BS;
+      for (let k = 0; k < n; k++) {
+        const l = R(38, 47), hue = R(33, 39);
+        const [rx, ry, rw, rh] = hor ? [px, py + k * sw + 1, BS, sw - 2] : [px + k * sw + 1, py, sw - 2, BS];
+        const g = hor ? x.createLinearGradient(0, ry, 0, ry + rh) : x.createLinearGradient(rx, 0, rx + rw, 0);
+        g.addColorStop(0, `hsl(${hue},34%,${l - 13}%)`); g.addColorStop(.45, `hsl(${hue},40%,${l + 5}%)`); g.addColorStop(1, `hsl(${hue},34%,${l - 15}%)`);
+        x.fillStyle = g; x.fillRect(rx, ry, rw, rh);
+        x.strokeStyle = 'rgba(70,42,12,.2)'; x.lineWidth = 1;
+        for (let f = 0; f < 3; f++) { const o = R(4, sw - 5); x.beginPath(); if (hor) { x.moveTo(rx, ry + o); x.lineTo(rx + rw, ry + o); } else { x.moveTo(rx + o, ry); x.lineTo(rx + o, ry + rh); } x.stroke(); }
+      }
+    }
+    x.strokeStyle = 'rgba(30,18,6,.55)'; x.lineWidth = 2;
+    for (let i = 0; i <= 512; i += BS) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); }
   } else {
     const marble = F.type === 'marble';
     for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) { x.fillStyle = marble ? `hsl(30,14%,${R(46, 54)}%)` : `hsl(${F.hue},${F.sat}%,${R(F.l[0], F.l[1])}%)`; x.fillRect(k * 256, r * 256, 256, 256); }
@@ -248,10 +266,16 @@ function pathTex(len) {
   const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, len / 3.2); return t;
 }
 function bambooTex() {
-  const [c, x] = cnv(32, 512), g = x.createLinearGradient(0, 0, 32, 0);
-  g.addColorStop(0, '#4a6a22'); g.addColorStop(.5, '#a8c464'); g.addColorStop(1, '#3e5c1c'); x.fillStyle = g; x.fillRect(0, 0, 32, 512);
-  x.fillStyle = 'rgba(30,46,12,.85)'; for (let y = 20; y < 512; y += 46) x.fillRect(0, y, 32, 4);
-  x.fillStyle = 'rgba(230,240,180,.45)'; for (let y = 25; y < 512; y += 46) x.fillRect(0, y, 32, 2);
+  // a bamboo culm: green with faint vertical grain, a raised node ring, waxy white bloom just under each node
+  const [c, x] = cnv(64, 512), g = x.createLinearGradient(0, 0, 64, 0);
+  g.addColorStop(0, '#34501a'); g.addColorStop(.35, '#7e9c44'); g.addColorStop(.55, '#9cb658'); g.addColorStop(1, '#2e4816'); x.fillStyle = g; x.fillRect(0, 0, 64, 512);
+  for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${rnd() < .5 ? '20,36,8' : '200,220,140'},${R(.04, .12)})`; x.fillRect(R(0, 63), R(0, 512), R(.6, 1.6), R(60, 300)); }
+  for (let y = 18; y < 512; y += 64) {
+    const bl = x.createLinearGradient(0, y + 4, 0, y + 22); bl.addColorStop(0, 'rgba(225,235,205,.32)'); bl.addColorStop(1, 'rgba(225,235,205,0)'); x.fillStyle = bl; x.fillRect(0, y + 4, 64, 18);
+    x.fillStyle = 'rgba(26,40,10,.9)'; x.fillRect(0, y, 64, 3);
+    x.fillStyle = 'rgba(200,214,140,.55)'; x.fillRect(0, y - 2, 64, 2);
+    x.fillStyle = 'rgba(40,58,16,.5)'; x.fillRect(0, y + 3, 64, 2);
+  }
   return tex(c);
 }
 function glassTex() {
@@ -280,6 +304,15 @@ function radialTex(stops, size = 64) {
   stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, size, size); return tex(c);
 }
 const dot = keep(radialTex([[0, 'rgba(255,255,255,1)'], [.3, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,0)']]));
+const bambooPortalTex = (() => {
+  // the glow through the last gate, seen between dark bamboo stalks and leaves
+  const [c, x] = cnv(256, 256), g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.45, 'rgba(255,255,255,.62)'); g.addColorStop(.8, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#000';
+  for (const [cx, w] of [[34, 9], [58, 6], [96, 5], [150, 7], [186, 5], [214, 10], [236, 6]]) { x.fillRect(cx - w / 2, 0, w, 256); for (let y = R(0, 30); y < 256; y += R(34, 46)) x.fillRect(cx - w / 2 - 1.5, y, w + 3, 2.5); }
+  for (let i = 0; i < 60; i++) { const lx = R(0, 256), ly = R(0, 120), a = R(-2.6, -.5) * (rnd() < .5 ? 1 : -1); x.save(); x.translate(lx, ly); x.rotate(a); x.beginPath(); x.ellipse(10, 0, 11, 2.2, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+  return keep(tex(c));
+})();
 const portalTex = keep(radialTex([[0, 'rgba(255,255,255,1)'], [.45, 'rgba(255,255,255,.7)'], [.8, 'rgba(255,255,255,.18)'], [1, 'rgba(255,255,255,0)']], 256));
 const moonTex = (() => {
   const [c, x] = cnv(256, 256); const g = x.createRadialGradient(118, 118, 10, 128, 128, 120);
@@ -930,7 +963,6 @@ function buildWorld(i) {
     bamboo(pts);
     bridge(-34, 9, 5.1, 6.4); bridge(-62, 9, 5.1, 6.4);
   }
-  box('wood', 40, 28, 4, 0, 13, -LEN - 18);
   // plaza + steps where each world begins
   box('dark', 24, .5, 16.4, 0, -1, 16.8);
   [[-.625, 8.3], [-.375, 7.7], [-.125, 7.1]].forEach(([y, z]) => box('tile', 14, .25, .6, 0, y, z));
@@ -951,7 +983,8 @@ function buildWorld(i) {
   }
   // the gate to the next world, with the next world's name and a curtain of its light
   const GZ = -LEN, nxC = new THREE.Color(nx.glowC);
-  const pm = new THREE.MeshBasicMaterial({ map: portalTex, color: nxC.clone().multiplyScalar(1.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const toBamboo = nx.key === 'crane';
+  const pm = new THREE.MeshBasicMaterial({ map: toBamboo ? bambooPortalTex : portalTex, color: (toBamboo ? new THREE.Color(0x8cb862) : nxC.clone()).multiplyScalar(1.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const plq = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1), new THREE.MeshBasicMaterial({ map: plaqueTex(th.sign, nx.name), color: new THREE.Color(1.15, 1.1, 1.05) }));
   let portal;
   if (A === 'street') {
@@ -967,7 +1000,7 @@ function buildWorld(i) {
     portal = new THREE.Mesh(new THREE.CircleGeometry(4.75, 48), pm); portal.position.set(0, 4.6, GZ - .2);
   }
   B.group.add(plq, portal);
-  const beyond = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: nxC, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, transparent: true, opacity: .7 }));
+  const beyond = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: nxC, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, transparent: true, opacity: toBamboo ? .32 : .5 }));
   beyond.position.set(0, 7, GZ - 14); beyond.scale.set(34, 26, 1); B.group.add(beyond);
   B.ticks.push(t => { portal.material.opacity = .8 + .2 * Math.sin(t * 1.3); });
   if (falls) B.ticks.push(t => { fallTex.offset.y = (t * .9) % 1; });
