@@ -443,15 +443,53 @@ const sprigGeos = [0, 1, 2].map(() => {
   for (let i = 0; i < 7; i++) { const l = new THREE.PlaneGeometry(.13, .7); l.translate(0, .35, 0); l.rotateZ((rnd() < .5 ? -1 : 1) * R(.7, 1.3)); l.rotateY(R(0, 6.28)); l.translate(0, R(-.5, .75), 0); p.push(l); }
   return keep(mergeGeometries(p));
 });
-// people
-const figGeo = keep((() => {
-  const p = [], coat = new THREE.CylinderGeometry(.2, .31, 1.2, 12); coat.translate(0, .76, 0); p.push(coat);
-  for (const x of [-.09, .09]) { const l = new THREE.CylinderGeometry(.06, .06, .3, 6); l.translate(x, .15, 0); p.push(l); }
-  const sh = new THREE.SphereGeometry(.22, 12, 8); sh.scale(1.1, .5, .8); sh.translate(0, 1.36, 0); p.push(sh);
-  const hd = new THREE.SphereGeometry(.115, 12, 8); hd.translate(0, 1.57, 0); p.push(hd);
-  const bp = new THREE.BoxGeometry(.32, .4, .16); bp.translate(0, 1.1, .2); p.push(bp);
-  return mergeGeometries(p);
-})());
+// people: three kinds of robed figures, all facing -z
+//  A woman in a flared ru-skirt with wide sleeves, hair bun + pin, red sash
+//  B man in a long robe with a straw hat and dark sash
+//  C youth in a short jacket + trousers, holding a little lantern on a stick
+// each kind = cloth (tinted per person) + fixed parts (skin / hair / sash / hat, vertex coloured) [+ lantern glow]
+const figKinds = (() => {
+  const C = c => new THREE.Color(c);
+  const SKIN = C('#b98b6a'), HAIR = C('#17110d'), GOLD = C('#c9a14a'), RED = C('#8e2b2b'), INK = C('#26211d'), STRAW = C('#8a6a40'), WOOD = C('#4a3020'), CREAM = C('#d8cfbf');
+  const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const lathe = (pts, sz) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 22).scale(1, 1, sz);
+  const at = (g, x, y, z, rx = 0, rz = 0) => { if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); return g.translate(x, y, z); };
+  const ball = (r, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz);
+  const cyl = (r0, r1, h, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n);
+  const head = (y, back = .55) => {
+    const cap = new THREE.SphereGeometry(.108, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55).scale(.93, 1.06, .98);
+    return [paint(at(cyl(.036, .042, .12, 8), 0, y - .11, 0), SKIN), paint(at(ball(.1, .9, 1.06, .95), 0, y, 0), SKIN), paint(at(cap, 0, y + .006, .006, back), HAIR)];
+  };
+  const hands = (xl, yl, zl, xr, yr, zr) => [paint(at(ball(.033), xl, yl, zl), SKIN), paint(at(ball(.033), xr, yr, zr), SKIN)];
+  const A = {
+    cloth: [lathe([[0, .02], [.3, .02], [.29, .14], [.24, .55], [.18, .92], [.165, .98], [.18, 1.18], [.19, 1.31], [.11, 1.42], [.04, 1.46]], .8),
+      at(cyl(.05, .125, .52), -.215, 1.07, 0, 0, -.14), at(cyl(.05, .125, .52), .215, 1.07, 0, 0, .14)],
+    fixed: [...head(1.6), paint(at(ball(.058), 0, 1.7, .065), HAIR), paint(at(cyl(.007, .007, .22, 4), .02, 1.72, .07, 0, 1.2), GOLD),
+      paint(at(cyl(.172, .176, .07, 22).scale(1, 1, .82), 0, .98, 0), RED), paint(at(new THREE.BoxGeometry(.045, .32, .012), .04, .8, -.17, .15), RED),
+      paint(at(cyl(.06, .07, .05, 12).scale(1, 1, .85), 0, 1.44, 0), CREAM), ...hands(-.25, .78, -.01, .25, .78, -.01)],
+  };
+  const B = {
+    cloth: [lathe([[0, .02], [.25, .02], [.245, .2], [.22, .6], [.205, .95], [.2, 1.2], [.215, 1.32], [.12, 1.43], [.04, 1.47]], .85),
+      at(cyl(.055, .09, .5), -.225, 1.08, 0, 0, -.1), at(cyl(.055, .09, .5), .225, 1.08, 0, 0, .1)],
+    fixed: [...head(1.61, .75), paint(at(cyl(.208, .212, .08, 22).scale(1, 1, .86), 0, 1.0, 0), INK),
+      paint(at(cyl(.06, .07, .05, 12).scale(1, 1, .85), 0, 1.45, 0), CREAM),
+      paint(at(new THREE.ConeGeometry(.27, .13, 24), 0, 1.765, 0), STRAW), paint(at(ball(.022), 0, 1.835, 0), STRAW),
+      ...hands(-.255, .8, 0, .255, .8, 0)],
+  };
+  const Y = {
+    cloth: [lathe([[0, .58], [.2, .58], [.205, .68], [.185, 1.0], [.175, 1.16], [.195, 1.26], [.11, 1.36], [.04, 1.39]], .85),
+      at(cyl(.05, .058, .44), -.215, 1.05, 0, 0, -.06), at(cyl(.05, .058, .42), .2, 1.09, -.13, .7)],
+    fixed: [...head(1.53), paint(at(ball(.045), -.075, 1.62, .03), HAIR), paint(at(ball(.045), .075, 1.62, .03), HAIR),
+      paint(at(cyl(.068, .058, .6), -.08, .3, 0), INK), paint(at(cyl(.068, .058, .6), .08, .3, 0), INK),
+      paint(at(new THREE.BoxGeometry(.09, .06, .17), -.08, .03, -.03), INK), paint(at(new THREE.BoxGeometry(.09, .06, .17), .08, .03, -.03), INK),
+      ...hands(-.24, .82, 0, .2, .92, -.27),
+      paint(at(cyl(.008, .008, .5, 5), .2, 1.045, -.49, -1.05), WOOD), paint(at(cyl(.003, .003, .08, 3), .2, 1.13, -.71), WOOD)],
+    glow: at(ball(.062, 1, 1.25, 1), .2, 1.02, -.71),
+  };
+  return [A, B, Y].map(k => ({ cloth: keep(mergeGeometries(k.cloth)), fixed: keep(mergeGeometries(k.fixed)), glow: k.glow && keep(k.glow) }));
+})();
+// soft traditional robe colours (indigo, brick, ochre, jade, oat, plum, slate, rust, mist, tea)
+const ROBES = ['#3b4a6b', '#7a3a3a', '#8a6a3a', '#4a6a5a', '#c8b8a0', '#5a3a5a', '#2e3a4a', '#9a5a4a', '#6a7a8a', '#a08a6a'];
 
 // ================= shaders for swimming / swaying =================
 function swim(mat, u) {
@@ -506,37 +544,50 @@ mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, 6.8 - GROUND / 2); s
 const stone = new THREE.Mesh(new THREE.PlaneGeometry(30, GROUND), new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, transparent: true, opacity: .84 }));
 stone.rotation.x = -Math.PI / 2; stone.position.set(0, .012, 6.8 - GROUND / 2); scene.add(stone);
 
-const trioMat = new THREE.MeshStandardMaterial({ roughness: .9, transparent: true });
 const umbMat = new THREE.MeshStandardMaterial({ roughness: .7, transparent: true, side: THREE.DoubleSide });
 const trio = new THREE.Group(); scene.add(trio);
-[[-.72, .1, 1], [0, 0, 1.04], [.74, -.2, .9]].forEach(([x, z, s]) => { const m = new THREE.Mesh(figGeo, trioMat); m.position.set(x, 0, z); m.scale.setScalar(s); trio.add(m); });
+const trioFixed = new THREE.MeshStandardMaterial({ roughness: .8, vertexColors: true, transparent: true }), trioMats = [trioFixed, umbMat];
+[[-.72, .1, 1, 0, '#7a3a3a'], [0, 0, 1.04, 1, '#3b4a6b'], [.74, -.2, .9, 0, '#c8b8a0']].forEach(([x, z, s, k, c]) => {
+  const cm = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(.75), roughness: .85, transparent: true, side: THREE.DoubleSide });
+  const g = new THREE.Group(); g.add(new THREE.Mesh(figKinds[k].cloth, cm), new THREE.Mesh(figKinds[k].fixed, trioFixed));
+  g.position.set(x, 0, z); g.scale.setScalar(s); trio.add(g); trioMats.push(cm);
+});
 const umb = new THREE.Group();
 const dome = new THREE.Mesh(new THREE.SphereGeometry(.85, 20, 8, 0, Math.PI * 2, 0, Math.PI * .32), umbMat); dome.position.y = 1.55;
 const stick = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, 1, 5), umbMat); stick.position.y = 1.75;
 umb.add(dome, stick); umb.position.set(-.45, .35, .05); trio.add(umb);
 seed = 99;
 // passers-by along the sides; about a third of them stroll up or down the street
-const crowdN = 34, crowdMat = new THREE.MeshStandardMaterial({ roughness: .9 }), crowd = new THREE.InstancedMesh(figGeo, crowdMat, crowdN), crowdData = [];
+const crowdN = 34, crowdKinds = [0, 1, 0, 1, 2], kindCount = [0, 0, 0], crowdData = [], crowd = new THREE.Group(); scene.add(crowd);
 for (let i = 0; i < crowdN; i++) {
   const near = i < 3, s = rnd() < .5 ? -1 : 1, z = near ? R(9.5, 12.5) : R(-LEN + 6, 6);
-  crowdData.push({ side: s, x: s * 4, z, y: 0, ry: R(-3.14, 3.14), sc: R(.82, 1.12) * (rnd() < .12 ? .7 : 1), ph: rnd() * 6, tone: rnd(),
-    v: !near && rnd() < .38 ? (rnd() < .5 ? -1 : 1) * R(.45, .8) : 0 });
-  crowd.setColorAt(i, new THREE.Color(1, 1, 1));
+  const d = { side: s, x: s * 4, z, y: 0, ry: R(-3.14, 3.14), sc: R(.82, 1.12) * (rnd() < .12 ? .7 : 1), ph: rnd() * 6, tone: rnd(),
+    v: !near && rnd() < .38 ? (rnd() < .5 ? -1 : 1) * R(.45, .8) : 0, kind: crowdKinds[i % 5] };
+  if (d.kind === 2) d.sc = Math.min(d.sc, .95) * .8;
+  d.slot = kindCount[d.kind]++; crowdData.push(d);
 }
-crowd.frustumCulled = false; scene.add(crowd);
+const crowdCloth = new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide }), crowdFixed = new THREE.MeshStandardMaterial({ roughness: .8, vertexColors: true });
+const crowdGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, .72, .36) });
+const crowdMeshes = figKinds.map((K, k) => {
+  const n = kindCount[k], ms = [new THREE.InstancedMesh(K.cloth, crowdCloth, n), new THREE.InstancedMesh(K.fixed, crowdFixed, n)];
+  if (K.glow) ms.push(new THREE.InstancedMesh(K.glow, crowdGlow, n));
+  for (let j = 0; j < n; j++) ms[0].setColorAt(j, new THREE.Color(1, 1, 1));
+  ms.forEach(m => { m.frustumCulled = false; crowd.add(m); });
+  return ms;
+});
 function updatePeople(t, dt) {
   trio.position.z -= dt * .42; if (trio.position.z < -40) trio.position.z = 4.6;
   const z = trio.position.z;
-  trioMat.opacity = umbMat.opacity = Math.min(THREE.MathUtils.clamp((4.6 - z) / 1.2, 0, 1), THREE.MathUtils.clamp((z + 40) / 10, 0, 1));
+  const op = Math.min(THREE.MathUtils.clamp((4.6 - z) / 1.2, 0, 1), THREE.MathUtils.clamp((z + 40) / 10, 0, 1)); trioMats.forEach(m => m.opacity = op);
   trio.children.forEach((m, i) => { m.position.y = Math.abs(Math.sin(t * 3.6 + i * 1.7)) * .03; m.rotation.z = Math.sin(t * 1.8 + i) * .025; });
   const P = world?.th.walkway; if (!P) return;
   crowdData.forEach((d, i) => {
     if (d.v) { d.z += d.v * dt; if (d.z < -LEN + 4) d.z = 17; else if (d.z > 17) d.z = -LEN + 4; }
     const y = d.z > 8.6 ? P.yP : P.y, step = d.v ? Math.abs(Math.sin(t * 3.6 + d.ph)) * .03 : Math.sin(t * 1.2 + d.ph) * .01;
     E.set(0, d.v ? (d.v < 0 ? 0 : Math.PI) + Math.sin(t * 1.8 + d.ph) * .03 : d.ry + Math.sin(t * .3 + d.ph) * .15, 0); Q.setFromEuler(E);
-    V.set(d.x, y + step, d.z); S.setScalar(d.sc); M4.compose(V, Q, S); crowd.setMatrixAt(i, M4);
+    V.set(d.x, y + step, d.z); S.setScalar(d.sc); M4.compose(V, Q, S); crowdMeshes[d.kind].forEach(m => m.setMatrixAt(d.slot, M4));
   });
-  crowd.instanceMatrix.needsUpdate = true;
+  crowdMeshes.flat().forEach(m => m.instanceMatrix.needsUpdate = true);
 }
 // the little boat you ride through the canal world
 const boat = new THREE.Group(); boat.visible = false; scene.add(boat);
@@ -980,15 +1031,14 @@ function buildWorld(i) {
   if (th.floor.type === 'water') B.ticks.push(t => { stone.material.map.offset.y = (t * .012) % 1; });
   const P = th.walkway; crowd.visible = trio.visible = !!P;
   if (P) {
-    const hs = {}; new THREE.Color(th.people).getHSL(hs);
     crowdData.forEach((d, k) => {
       d.x = d.side * R(P.x[0], P.x[1]);
-      crowd.setColorAt(k, new THREE.Color().setHSL((hs.h + (d.tone - .5) * .18 + 1) % 1, .22 + d.tone * .2, .06 + d.tone * .1));
+      crowdMeshes[d.kind][0].setColorAt(d.slot, new THREE.Color(ROBES[Math.floor(d.tone * 997) % ROBES.length]).multiplyScalar(.55 + d.tone * .3));
     });
-    crowd.instanceColor.needsUpdate = true;
+    crowdMeshes.forEach(ms => ms[0].instanceColor.needsUpdate = true);
     trio.position.set(P.trioX, P.trioY ?? P.y, 4.6);
   }
-  trioMat.color.set(th.people); crowdMat.color.set(0xffffff); umbMat.color.set(th.umb);
+  umbMat.color.set(th.umb);
   boat.visible = th.ride === 'boat';
   document.documentElement.style.setProperty('--c', hex(th.glowC));
 
