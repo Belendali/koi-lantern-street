@@ -733,7 +733,7 @@ joy.addEventListener('pointermove', e => { if (e.pointerId === jid) joyMove(e); 
 const joyEnd = e => { if (e.pointerId !== jid) return; jid = null; jv = { x: 0, y: 0 }; knob.style.transform = ''; };
 joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
 
-const me = { x: 0, z: 15, vx: 0, vz: 0, bob: 0 };
+const me = { x: 0, z: 15, vx: 0, vz: 0, y: -.75 };
 const groundY = z => z > 8.6 ? -.75 : z > 6.8 ? -.75 * (z - 6.8) / 1.8 : 0;
 function updateCamera(t, dt) {
   const k = Math.min(1, dt * 3); yaw += (yawT - yaw) * k; pitch += (pitchT - pitch) * k;
@@ -749,10 +749,11 @@ function updateCamera(t, dt) {
   me.vx += ((fx * f + rx * s) * sp - me.vx) * a; me.vz += ((fz * f + rz * s) * sp - me.vz) * a;
   me.x = THREE.MathUtils.clamp(me.x + me.vx * dt, -4.4, 4.4);
   me.z = THREE.MathUtils.clamp(me.z + me.vz * dt, -LEN - 2, 16);
-  const v = Math.hypot(me.vx, me.vz); me.bob += v * dt * 2.2;
-  const m = reduce ? 0 : 1, idle = Math.max(0, 1 - v);
-  const y0 = yaw + Math.sin(t * .05) * .04 * m * idle, p0 = basePitch + pitch + Math.sin(t * .08) * .02 * m;
-  camera.position.set(me.x + Math.sin(t * .07) * .3 * m * idle, groundY(me.z) + 1.6 + Math.sin(me.bob * 2) * .035 * m, me.z);
+  // no footstep bob: just a slow, steady float so the view glides like a dolly
+  const m = reduce ? 0 : 1;
+  me.y += (groundY(me.z) - me.y) * Math.min(1, dt * 4);
+  const y0 = yaw + Math.sin(t * .05) * .012 * m, p0 = basePitch + pitch + Math.sin(t * .08) * .006 * m;
+  camera.position.set(me.x, me.y + 1.6 + Math.sin(t * .6) * .012 * m, me.z);
   V.set(-Math.sin(y0) * Math.cos(p0), Math.sin(p0), -Math.cos(y0) * Math.cos(p0)).add(camera.position);
   camera.lookAt(V);
   lightRig.position.z = me.z - 15; glow.position.z = me.z - 140;
@@ -765,7 +766,7 @@ const pass = document.getElementById('pass'), ttl = document.getElementById('tit
 const TR = { state: 'idle', t0: 0 }, cTmp = new THREE.Color();
 function goTo(i) {
   disposeWorld(); buildWorld(i);
-  me.z = 13; me.x = THREE.MathUtils.clamp(me.x, -3, 3);
+  me.z = 13; me.y = groundY(13); me.x = THREE.MathUtils.clamp(me.x, -3, 3);
   renderer.compile(scene, camera);
 }
 function updateTransition(now) {
