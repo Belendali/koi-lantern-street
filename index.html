@@ -75,14 +75,14 @@ const WORLDS = [
       cols: { pink: [2.2, 1.3, 1.6], rose: [2.3, .9, 1.2], white: [2.0, 1.7, 1.8], lilac: [1.7, 1.2, 2.2], wis: [1.4, .75, 2.4] }, pick: ['pink', 'pink', 'rose', 'white', 'lilac'],
       typeCols: { 3: ['wis', 'lilac'], 4: ['pink', 'rose'] }, trim: [0xc8a050, 0x401020] } },
   { key: 'crane', name: '竹鹤灯巷', seed: 8086, flyer: 'crane',
-    bg: 0x050805, fog: 0x3a3a12, glowC: 0xd8d060, exposure: .9, star: 0xfff8d8,
+    bg: 0x050805, fog: 0x3a3a12, glowC: 0xd8d060, exposure: .84, star: 0xfff8d8,
     hemi: [0xfff0a0, 0x101a06], under: 0xd8e070, topL: 0xfff0c0, point: 0xffd070,
     wood: [0x4a3216, 0x1a1004], slab: 0x5e4420, dark: 0x1e1508, tile: 0x16120a,
     win: [1.15, 1.0, .6], wp: { lit: ['#fff2c0', '#c79a2a'], shop: ['#ffe7a0', '#7a5a10'], dim: '#2a2208', line: '#1e1a06', frame: '#141005', cloth: '#2f6a2a' },
     banner: [0x2f6a2a, 0x0a2008], stoneHue: 50, mirror: 0x8a8460, dust: 0xffe080, umb: 0x7a9a40, people: 0x0e0c06,
     sign: { words: ['竹鹤', '灯巷', '清风', '竹影', '鹤鸣', '青云', '松竹', '翠微', '听竹', '闲云', '鹤归', '竹里', '清欢', '雅集', '茶寮', '长亭'], bgs: ['#1f4a1f', '#f4ecd0', '#2f6a2a', '#3a2a10'], inks: ['#f6e7b0', '#1f4a1f', '#fff4c8', '#f6e7b0'], border: '#d8c070' },
-    lan: { g: ['#3a3010', '#e8d890', '#fffbe8'], rib: 'rgba(120,90,20,.2)', motif: 'bamboo', types: [[2, .7], [0, .3]],
-      cols: { warm: [2.0, 1.65, .85], jade: [1.0, 1.9, 1.0], gold: [2.1, 1.5, .55], green: [.7, 1.7, .75] }, pick: ['warm', 'warm', 'jade', 'gold', 'green'], trim: [0xc8a040, 0x2a2008] } },
+    lan: { g: ['#2e260c', '#cdbd78', '#eadfb4'], rib: 'rgba(120,90,20,.2)', motif: 'bamboo', types: [[2, .7], [0, .3]],
+      cols: { warm: [1.5, 1.22, .62], jade: [.72, 1.38, .74], gold: [1.55, 1.1, .4], green: [.5, 1.26, .56] }, pick: ['warm', 'warm', 'jade', 'gold', 'green'], trim: [0xc8a040, 0x2a2008] } },
 ];
 WORLDS.forEach(w => w.mist = new THREE.Color(w.fog).lerp(new THREE.Color(w.glowC), .5).multiplyScalar(1.7));
 
@@ -389,7 +389,7 @@ const RW = innerWidth * DPR * .5, RH = innerHeight * DPR * .5;
 const GROUND = LEN + 30;
 const mirror = new Reflector(new THREE.PlaneGeometry(30, GROUND), { clipBias: .003, textureWidth: RW, textureHeight: RH, color: 0x8c7462 });
 mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, 6.8 - GROUND / 2); scene.add(mirror);
-const stone = new THREE.Mesh(new THREE.PlaneGeometry(30, GROUND), new THREE.MeshStandardMaterial({ roughness: .28, metalness: 0, transparent: true, opacity: .62 }));
+const stone = new THREE.Mesh(new THREE.PlaneGeometry(30, GROUND), new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, transparent: true, opacity: .84 }));
 stone.rotation.x = -Math.PI / 2; stone.position.set(0, .012, 6.8 - GROUND / 2); scene.add(stone);
 
 const trioMat = new THREE.MeshStandardMaterial({ roughness: .9, transparent: true });
@@ -404,7 +404,7 @@ seed = 99;
 const crowdN = 12, crowdMat = new THREE.MeshStandardMaterial({ roughness: .9 }), crowd = new THREE.InstancedMesh(figGeo, crowdMat, crowdN), crowdData = [];
 for (let i = 0; i < crowdN; i++) {
   const near = i < 2, s = rnd() < .5 ? -1 : 1, z = near ? R(9.5, 12.5) : R(-60, 5);
-  crowdData.push({ x: s * (near ? R(3.2, 5) : R(1.8, 5.2) * (rnd() < .2 ? .5 : 1)), z, y: z > 8.6 ? -.75 : 0, ry: R(-3.14, 3.14), sc: R(.82, 1.12) * (rnd() < .12 ? .7 : 1), ph: rnd() * 6 });
+  crowdData.push({ x: s * (near ? R(3.4, 5) : R(3.3, 5.2)), z, y: z > 8.6 ? -.75 : 0, ry: R(-3.14, 3.14), sc: R(.82, 1.12) * (rnd() < .12 ? .7 : 1), ph: rnd() * 6 });
 }
 scene.add(crowd);
 function updatePeople(t, dt) {
@@ -499,7 +499,7 @@ function butterflyMaker() {
 }
 function craneMaker() {
   const pt = paperTex();
-  const pm = new THREE.MeshStandardMaterial({ map: pt, emissive: 0xfff0c8, emissiveMap: pt, emissiveIntensity: .45, roughness: .9, flatShading: true, side: THREE.DoubleSide });
+  const pm = new THREE.MeshStandardMaterial({ map: pt, color: 0xcfc6ae, emissive: 0xfff0c8, emissiveMap: pt, emissiveIntensity: .2, roughness: .9, flatShading: true, side: THREE.DoubleSide });
   const gm = new THREE.MeshStandardMaterial({ color: 0xd8b050, emissive: 0x806020, roughness: .5 });
   const rm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, .25, .15) });
   return (s, c, ax, az, ay, psi) => {
@@ -669,7 +669,7 @@ function buildWorld(i) {
   mirror.material.uniforms.color.value.set(th.mirror);
   stone.material.map?.dispose(); stone.material.map = stoneTex(th.stoneHue); stone.material.needsUpdate = true;
   trioMat.color.set(th.people); crowdMat.color.set(th.people); umbMat.color.set(th.umb);
-  trio.position.z = 4.6;
+  trio.position.set(-3.3, 0, 4.6);
   document.documentElement.style.setProperty('--c', hex(th.glowC));
 
   world = { ...B, lan, lanMeshes, trim };
