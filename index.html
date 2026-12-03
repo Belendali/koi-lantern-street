@@ -52,7 +52,7 @@ const WORLDS = [
     wood: [0x4e2614, 0x1c0803], slab: 0x66321a, dark: 0x24110a, tile: 0x1e1210,
     win: [1.15, .82, .55], wp: { lit: ['#ffd99a', '#c4621f'], shop: ['#ffc070', '#8a3410'], dim: '#3c1c0c', line: '#2a1208', frame: '#1a0b05', cloth: '#8c1a10' },
     banner: [0xa8281a, 0x4a0a04], stoneHue: 22, mirror: 0x8c7462, dust: 0xffb060, umb: 0x3a1d12, people: 0x120907,
-    floor: { type: 'stone', op: .84 }, walkway: { x: [3.3, 5.2], y: 0, yP: -.75, trioX: -3.3 },
+    floor: { type: 'stone', op: .88, refl: .55 }, walkway: { x: [3.3, 5.2], y: 0, yP: -.75, trioX: -3.3 },
     sign: { words: ['鱼灯', '茶馆', '糖水', '夜市', '福满', '灯会', '平安', '喜乐', '面馆', '春风', '好运', '锦鲤', '花灯', '汤圆', '小吃', '团圆'], bgs: ['#8c1810', '#1c100b', '#a62c14', '#2b140c'], inks: ['#ffe3a3', '#f2c46a', '#ffe3a3', '#f2c46a'], border: '#d9a44e' },
     lan: { g: ['#5a2c12', '#d9a065', '#fff4de'], rib: 'rgba(90,40,14,.22)', motif: '', types: [[0, .75], [1, .25]],
       cols: { cream: [1.9, 1.3, .62], gold: [2.1, 1.05, .34], amber: [2.0, .72, .22], red: [1.9, .36, .14] }, pick: ['cream', 'cream', 'gold', 'amber', 'red'], trim: [0x6a1e10, 0x2a0800] } },
@@ -63,9 +63,9 @@ const WORLDS = [
     wood: [0x1e2540, 0x050a1a], slab: 0x2a3456, dark: 0x0e1222, tile: 0x0c0f1c,
     win: [1.0, 1.1, 1.35], wp: { lit: ['#e0f0ff', '#3b6fc4'], shop: ['#c4e2ff', '#2a4f9a'], dim: '#0e1a38', line: '#0a1428', frame: '#081020', cloth: '#1d3f8c' },
     banner: [0x1d4aa0, 0x061840], stoneHue: 220, mirror: 0x8aa2d8, dust: 0x9fd4ff, umb: 0x9cc0f0, people: 0x0a0e1a,
-    stoneW: 0x6a7698, glowBox: [1.25, 1.4, 1.8], fall: [.75, 1.0, 1.5], rock: 0x22263a,
-    floor: { type: 'water', base: '#071434', line: 'rgba(150,190,255,.55)', tile: 9, op: .4 }, walkway: { x: [5, 6.1], y: .5, yP: .45, trioX: -5.5 },
-    moon: { col: [1.6, 1.65, 1.8], halo: 0x6a9cff, x: 12, y: 64, s: 16 },
+    stoneW: 0x6a7698, glowBox: [1.0, 1.08, 1.3], fall: [.6, .8, 1.15], rock: 0x22263a,
+    floor: { type: 'water', base: '#0a1a40', line: 'rgba(170,200,255,.6)', tile: 9, op: .3, refl: .78, dist: .006 }, walkway: { x: [5, 6.1], y: .5, yP: .45, trioX: -5.5 },
+    moon: { col: [.84, .88, .97], halo: 0x5a86e0, haloOp: .26, x: 12, y: 64, s: 15 },
     sign: { words: ['海月', '夜市', '月海', '灯市', '水母', '潮声', '月光', '浮游', '星河', '渔火', '海灯', '听潮', '浪花', '月下', '汐语', '鲸歌'], bgs: ['#13306e', '#e8f0ff', '#0c1f4a', '#1d4aa0'], inks: ['#eaf3ff', '#13306e', '#cfe4ff', '#eaf3ff'], border: '#9cc4ff' },
     lan: { g: ['#101c40', '#7aa4e0', '#e4eeff'], rib: 'rgba(30,60,140,.22)', motif: 'waves', types: [[5, .55], [0, .45]],
       cols: { white: [1.2, 1.3, 1.55], ice: [.85, 1.15, 1.6], lav: [1.05, .9, 1.55], blue: [.55, .85, 1.6] }, pick: ['white', 'ice', 'ice', 'lav', 'blue'], trim: [0x8aa0c8, 0x101830] } },
@@ -76,8 +76,8 @@ const WORLDS = [
     wood: [0x4a2228, 0x180608], slab: 0x5a2a34, dark: 0x22100e, tile: 0x2a1a2a,
     win: [1.2, .9, 1.0], wp: { lit: ['#ffe0ec', '#d0507a'], shop: ['#ffc8dc', '#8a2050'], dim: '#3a1028', line: '#2a0a1a', frame: '#1a0612', cloth: '#c03a7a' },
     banner: [0xe0a0c8, 0x40102a], stoneHue: 300, mirror: 0x9a7aa0, dust: 0xffa0d0, umb: 0xc04a90, people: 0x160810,
-    stoneW: 0xc0aabc, glowBox: [1.8, 1.3, 1.1], blossom: [1.1, .45, .8],
-    floor: { type: 'slab', hue: 285, sat: 16, l: [24, 34], tile: 4.4, op: .7 }, walkway: { x: [3.4, 5.0], y: 0, yP: -.75, trioX: 3.6 },
+    stoneW: 0xc0aabc, glowBox: [1.25, .95, .95], blossom: [1.1, .45, .8],
+    floor: { type: 'slab', hue: 285, sat: 16, l: [24, 34], tile: 4.4, op: .82, refl: .55 }, walkway: { x: [3.4, 5.0], y: 0, yP: -.75, trioX: 3.6 },
     sign: { words: ['蝶梦', '花街', '紫藤', '花窗', '樱语', '春夜', '花影', '蝶舞', '芳华', '花信', '香阁', '胭脂', '梦蝶', '落英', '醉春', '桃夭'], bgs: ['#8a1f5a', '#fbe4ef', '#5a1a6a', '#c0407a'], inks: ['#ffe6f2', '#8a1f5a', '#f6dcff', '#fff0f6'], border: '#ffc0dc' },
     lan: { g: ['#5a1a3a', '#f0a0c8', '#fff0f6'], rib: 'rgba(140,30,80,.18)', motif: 'flowers', types: [[5, .5], [0, .3], [1, .2]],
       cols: { pink: [2.0, 1.2, 1.5], rose: [2.1, .85, 1.15], white: [1.9, 1.6, 1.7], lilac: [1.6, 1.1, 2.0], wis: [.8, .45, 1.35], wisL: [1.0, .62, 1.3] }, pick: ['pink', 'pink', 'rose', 'white', 'lilac'],
@@ -89,9 +89,9 @@ const WORLDS = [
     wood: [0xb8a894, 0x140c08], slab: 0xc8bcac, dark: 0x8a6a3a, tile: 0x34343e,
     win: [1.15, .98, .8], wp: { lit: ['#fff2dc', '#d8a060'], shop: ['#ffe8c8', '#b07840'], dim: '#4a3424', line: '#9a7038', frame: '#7a5a2a', cloth: '#d86a8a' },
     banner: [0xf0b0c0, 0x40101a], stoneHue: 30, mirror: 0x9a8478, dust: 0xffd0a0, umb: 0xe8a0b0, people: 0x1a120e,
-    stoneW: 0xcfc6b8, glowBox: [1.8, 1.4, 1.0], blossom: [1.1, .5, .66], fall: [1.2, 1.1, 1.0], rock: 0x3a3430,
-    floor: { type: 'marble', tile: 6, op: .8 },
-    moon: { col: [1.5, 1.4, 1.25], halo: 0xffb080, x: 14, y: 58, s: 12 },
+    stoneW: 0xcfc6b8, glowBox: [1.25, 1.0, .78], blossom: [1.1, .5, .66], fall: [.95, .88, .8], rock: 0x3a3430,
+    floor: { type: 'marble', tile: 6, op: .87, refl: .55 }, walkway: { x: [4.0, 5.2], y: 0, yP: -.75, trioX: -4.3 },
+    moon: { col: [.86, .82, .76], halo: 0xe0a070, haloOp: .24, x: 14, y: 58, s: 11 },
     sign: { words: ['莲灯', '月门', '清池', '莲心', '花间', '月华', '荷风', '流光', '莲台', '照水', '清芬', '玉阶', '金莲', '映月', '浮香', '静好'], bgs: ['#f4ecdc', '#8a6a30', '#fff6ea', '#c04a6a'], inks: ['#8a5a20', '#fff4e0', '#a05a3a', '#fff0f4'], border: '#d8b070' },
     lan: { g: ['#6a3a20', '#f0c8a8', '#fff6ee'], rib: 'rgba(160,90,40,.12)', motif: 'lotus', types: [[5, 1]],
       cols: { peach: [1.5, 1.1, .82], warm: [1.55, 1.2, .72], pink: [1.5, .95, .98] }, pick: ['peach', 'warm', 'warm', 'pink'], trim: [0xc8a050, 0x2a1a08] } },
@@ -102,9 +102,9 @@ const WORLDS = [
     wood: [0x4a3216, 0x1a1004], slab: 0x5e4420, dark: 0x1e1508, tile: 0x16120a,
     win: [1.15, 1.0, .6], wp: { lit: ['#fff2c0', '#c79a2a'], shop: ['#ffe7a0', '#7a5a10'], dim: '#2a2208', line: '#1e1a06', frame: '#141005', cloth: '#2f6a2a' },
     banner: [0x2f6a2a, 0x0a2008], stoneHue: 50, mirror: 0x8a8460, dust: 0xffe080, umb: 0x7a9a40, people: 0x0e0c06,
-    stoneW: 0xb8b09c, glowBox: [1.7, 1.4, .8],
-    floor: { type: 'water', base: '#0a160c', line: 'rgba(200,230,150,.4)', tile: 9, op: .48 },
-    moon: { col: [1.5, 1.5, 1.3], halo: 0xd8e080, x: -10, y: 62, s: 11 },
+    stoneW: 0xb8b09c, glowBox: [1.2, 1.02, .62],
+    floor: { type: 'water', base: '#0c1a10', line: 'rgba(200,230,160,.5)', tile: 9, op: .38, refl: .7, dist: .005 }, walkway: { x: [2.1, 2.9], y: .08, yP: -.75, trioX: -7.4, trioY: 5.45 },
+    moon: { col: [.86, .85, .76], halo: 0xc8d070, haloOp: .24, x: -10, y: 62, s: 10 },
     sign: { words: ['竹鹤', '灯巷', '清风', '竹影', '鹤鸣', '青云', '松竹', '翠微', '听竹', '闲云', '鹤归', '竹里', '清欢', '雅集', '茶寮', '长亭'], bgs: ['#1f4a1f', '#f4ecd0', '#2f6a2a', '#3a2a10'], inks: ['#f6e7b0', '#1f4a1f', '#fff4c8', '#f6e7b0'], border: '#d8c070' },
     lan: { g: ['#2e260c', '#cdbd78', '#eadfb4'], rib: 'rgba(120,90,20,.2)', motif: 'bamboo', types: [[2, .75], [5, .25]],
       cols: { warm: [1.5, 1.22, .62], jade: [.72, 1.38, .74], gold: [1.55, 1.1, .4], green: [.5, 1.26, .56] }, pick: ['warm', 'warm', 'jade', 'gold', 'green'], trim: [0xc8a040, 0x2a2008] } },
@@ -223,8 +223,9 @@ function floorTex(th) {
   const F = th.floor; if (F.type === 'stone') return stoneTex(th.stoneHue);
   const [c, x] = cnv(512, 512);
   if (F.type === 'water') {
-    x.fillStyle = F.base; x.fillRect(0, 0, 512, 512); x.strokeStyle = F.line; x.lineWidth = 2;
-    for (let i = 0; i < 110; i++) { const r = R(8, 34); x.globalAlpha = R(.15, .6); x.beginPath(); x.ellipse(R(40, 472), R(20, 492), r, r * .28, 0, 0, Math.PI * 2); x.stroke(); }
+    // soft glints drawn across the flow, not rings
+    x.fillStyle = F.base; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 170; i++) { const y = R(0, 510), xx = R(0, 420), w = R(30, 90), g = x.createLinearGradient(xx, 0, xx + w, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, F.line); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = R(.12, .45); x.fillStyle = g; x.fillRect(xx, y, w, R(1, 2.2)); }
     x.globalAlpha = 1;
   } else {
     const marble = F.type === 'marble';
@@ -263,6 +264,12 @@ function glassTex() {
   x.beginPath(); x.moveTo(0, 290); x.lineTo(256, 290); x.stroke();
   const t = tex(c); t.wrapS = THREE.RepeatWrapping; return t;
 }
+const lampTex = (() => {
+  const [c, x] = cnv(128, 128), g = x.createRadialGradient(64, 60, 6, 64, 64, 92);
+  g.addColorStop(0, '#fff6e6'); g.addColorStop(.6, '#cfc2a8'); g.addColorStop(1, '#8a7c66'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = 'rgba(40,30,18,.7)'; x.lineWidth = 3; for (let i = 32; i < 128; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.moveTo(0, i); x.lineTo(128, i); x.stroke(); }
+  x.lineWidth = 12; x.strokeRect(0, 0, 128, 128); return keep(tex(c));
+})();
 const fallTex = (() => {
   const [c, x] = cnv(128, 256); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, 0, 128, 256);
   for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(255,255,255,${R(.15, .6)})`; x.fillRect(R(0, 126), R(0, 256), R(1.5, 4), R(30, 120)); }
@@ -469,7 +476,32 @@ function sway(mat, u) {
 // ================= shared street surface, people, air =================
 const RW = innerWidth * DPR * .5, RH = innerHeight * DPR * .5;
 const GROUND = LEN + 30;
-const mirror = new Reflector(new THREE.PlaneGeometry(30, GROUND), { clipBias: .003, textureWidth: RW, textureHeight: RH, color: 0x8c7462 });
+// reflection with a gentle ripple (strong on water, barely there on stone) and an overall strength
+const RippleShader = {
+  name: 'RippleReflector',
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uTime: { value: 0 }, uDist: { value: 0 }, uStr: { value: 1 } },
+  vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec2 vPos;
+    #include <common>
+    #include <logdepthbuf_pars_vertex>
+    void main() { vUv = textureMatrix * vec4(position, 1.0); vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #include <logdepthbuf_vertex>
+    }`,
+  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform float uTime, uDist, uStr; varying vec4 vUv; varying vec2 vPos;
+    #include <logdepthbuf_pars_fragment>
+    float blendOverlay(float b, float l) { return b < 0.5 ? 2.0 * b * l : 1.0 - 2.0 * (1.0 - b) * (1.0 - l); }
+    vec3 blendOverlay(vec3 b, vec3 l) { return vec3(blendOverlay(b.r, l.r), blendOverlay(b.g, l.g), blendOverlay(b.b, l.b)); }
+    void main() {
+      #include <logdepthbuf_fragment>
+      vec2 p = vPos;
+      vec2 off = vec2(sin(p.x * 1.7 + uTime * 1.1) + 0.5 * sin((p.x + p.y) * 3.1 + uTime * 1.7),
+                      sin(p.y * 1.3 - uTime * 0.9 + p.x * 0.6) + 0.5 * cos(p.x * 2.3 - uTime * 1.2)) * uDist;
+      vec4 base = texture2DProj(tDiffuse, vUv + vec4(off * vUv.w, 0.0, 0.0));
+      gl_FragColor = vec4(blendOverlay(base.rgb, color) * uStr, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+};
+const mirror = new Reflector(new THREE.PlaneGeometry(30, GROUND), { clipBias: .003, textureWidth: RW, textureHeight: RH, color: 0x8c7462, shader: RippleShader });
 mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, 6.8 - GROUND / 2); scene.add(mirror);
 const stone = new THREE.Mesh(new THREE.PlaneGeometry(30, GROUND), new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, transparent: true, opacity: .84 }));
 stone.rotation.x = -Math.PI / 2; stone.position.set(0, .012, 6.8 - GROUND / 2); scene.add(stone);
@@ -483,18 +515,27 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(.85, 20, 8, 0, Math.PI * 2,
 const stick = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, 1, 5), umbMat); stick.position.y = 1.75;
 umb.add(dome, stick); umb.position.set(-.45, .35, .05); trio.add(umb);
 seed = 99;
-const crowdN = 12, crowdMat = new THREE.MeshStandardMaterial({ roughness: .9 }), crowd = new THREE.InstancedMesh(figGeo, crowdMat, crowdN), crowdData = [];
+// passers-by along the sides; about a third of them stroll up or down the street
+const crowdN = 34, crowdMat = new THREE.MeshStandardMaterial({ roughness: .9 }), crowd = new THREE.InstancedMesh(figGeo, crowdMat, crowdN), crowdData = [];
 for (let i = 0; i < crowdN; i++) {
-  const near = i < 2, s = rnd() < .5 ? -1 : 1, z = near ? R(9.5, 12.5) : R(-60, 5);
-  crowdData.push({ x: s * (near ? R(3.4, 5) : R(3.3, 5.2)), z, y: z > 8.6 ? -.75 : 0, ry: R(-3.14, 3.14), sc: R(.82, 1.12) * (rnd() < .12 ? .7 : 1), ph: rnd() * 6 });
+  const near = i < 3, s = rnd() < .5 ? -1 : 1, z = near ? R(9.5, 12.5) : R(-LEN + 6, 6);
+  crowdData.push({ side: s, x: s * 4, z, y: 0, ry: R(-3.14, 3.14), sc: R(.82, 1.12) * (rnd() < .12 ? .7 : 1), ph: rnd() * 6, tone: rnd(),
+    v: !near && rnd() < .38 ? (rnd() < .5 ? -1 : 1) * R(.45, .8) : 0 });
+  crowd.setColorAt(i, new THREE.Color(1, 1, 1));
 }
-scene.add(crowd);
+crowd.frustumCulled = false; scene.add(crowd);
 function updatePeople(t, dt) {
   trio.position.z -= dt * .42; if (trio.position.z < -40) trio.position.z = 4.6;
   const z = trio.position.z;
   trioMat.opacity = umbMat.opacity = Math.min(THREE.MathUtils.clamp((4.6 - z) / 1.2, 0, 1), THREE.MathUtils.clamp((z + 40) / 10, 0, 1));
   trio.children.forEach((m, i) => { m.position.y = Math.abs(Math.sin(t * 3.6 + i * 1.7)) * .03; m.rotation.z = Math.sin(t * 1.8 + i) * .025; });
-  crowdData.forEach((d, i) => { E.set(0, d.ry + Math.sin(t * .3 + d.ph) * .15, 0); Q.setFromEuler(E); V.set(d.x, d.y + Math.sin(t * 1.2 + d.ph) * .01, d.z); S.setScalar(d.sc); M4.compose(V, Q, S); crowd.setMatrixAt(i, M4); });
+  const P = world?.th.walkway; if (!P) return;
+  crowdData.forEach((d, i) => {
+    if (d.v) { d.z += d.v * dt; if (d.z < -LEN + 4) d.z = 17; else if (d.z > 17) d.z = -LEN + 4; }
+    const y = d.z > 8.6 ? P.yP : P.y, step = d.v ? Math.abs(Math.sin(t * 3.6 + d.ph)) * .03 : Math.sin(t * 1.2 + d.ph) * .01;
+    E.set(0, d.v ? (d.v < 0 ? 0 : Math.PI) + Math.sin(t * 1.8 + d.ph) * .03 : d.ry + Math.sin(t * .3 + d.ph) * .15, 0); Q.setFromEuler(E);
+    V.set(d.x, y + step, d.z); S.setScalar(d.sc); M4.compose(V, Q, S); crowd.setMatrixAt(i, M4);
+  });
   crowd.instanceMatrix.needsUpdate = true;
 }
 // the little boat you ride through the canal world
@@ -505,9 +546,11 @@ const boat = new THREE.Group(); boat.visible = false; scene.add(boat);
   const rim = new THREE.TorusGeometry(1, .05, 6, 48); rim.rotateX(Math.PI / 2); rim.scale(.8, 1, 2.7); rim.translate(0, .32, 0);
   const seat = new THREE.BoxGeometry(1.3, .06, .32); seat.translate(0, .22, -1.2);
   const prow = new THREE.CylinderGeometry(.025, .04, .45, 6); prow.translate(-.38, .52, -2.1);
+  const deck = new THREE.CircleGeometry(1, 36); deck.rotateX(-Math.PI / 2); deck.scale(.72, 1, 2.45); deck.translate(0, .1, 0);
   for (const g of [hull, rim, seat, prow]) boat.add(new THREE.Mesh(g, hm));
-  const lamp = new THREE.Mesh(LG[5], new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, .9, .5) })); lamp.scale.setScalar(.22); lamp.position.set(-.38, .86, -2.1); boat.add(lamp);
-  const lg = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffb060, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending })); lg.scale.set(1, 1, 1); lg.position.copy(lamp.position); boat.add(lg);
+  boat.add(new THREE.Mesh(deck, new THREE.MeshStandardMaterial({ color: 0x6a4528, roughness: .85, emissive: 0x160a04 })));
+  const lamp = new THREE.Mesh(LG[5], new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, .78, .5) })); lamp.scale.setScalar(.22); lamp.position.set(-.38, .86, -2.1); boat.add(lamp);
+  const lg = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffb060, transparent: true, opacity: .18, depthWrite: false, blending: THREE.AdditiveBlending })); lg.scale.set(1, 1, 1); lg.position.copy(lamp.position); boat.add(lg);
 }
 const DN = 700, dpos = new Float32Array(DN * 3), dsp = new Float32Array(DN);
 for (let i = 0; i < DN; i++) { dpos.set([R(-6.5, 6.5), R(0, 26), R(-110, 12)], i * 3); dsp[i] = R(.15, .5); }
@@ -577,7 +620,7 @@ function jellyMaker() {
 }
 function butterflyMaker() {
   const pals = [['#fff4c8', '#ffb4d4', '#ff5aa0', '#b8287a', '#ffd6a0'], ['#fff0fa', '#dcb4ff', '#a464f0', '#6a30b0', '#f4d4ff'], ['#fff6d8', '#ffc8b0', '#ff7a8a', '#c02a5a', '#ffe0b0']];
-  const texs = pals.map(wingTex), bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.3, .6) });
+  const texs = pals.map(wingTex), bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, .86, .55) });
   return (s, c, ax, az, ay, psi) => {
     const wm = new THREE.MeshBasicMaterial({ map: pick(texs), color: new THREE.Color(1.12, 1.02, 1.12), transparent: true, alphaTest: .04, side: THREE.DoubleSide, depthWrite: false });
     const wr = new THREE.Mesh(wingGeoR, wm), wl = new THREE.Mesh(wingGeoL, wm);
@@ -593,8 +636,8 @@ function butterflyMaker() {
 }
 function craneMaker() {
   const pt = paperTex();
-  const pm = new THREE.MeshStandardMaterial({ map: pt, color: 0xcfc6ae, emissive: 0xfff0c8, emissiveMap: pt, emissiveIntensity: .2, roughness: .9, flatShading: true, side: THREE.DoubleSide });
-  const gm = new THREE.MeshStandardMaterial({ color: 0xd8b050, emissive: 0x806020, roughness: .5 });
+  const pm = new THREE.MeshStandardMaterial({ map: pt, color: 0x9c9480, emissive: 0xfff0c8, emissiveMap: pt, emissiveIntensity: .12, roughness: .95, flatShading: true, side: THREE.DoubleSide });
+  const gm = new THREE.MeshStandardMaterial({ color: 0xb89440, emissive: 0x3a2a08, roughness: .6 });
   const rm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, .25, .15) });
   return (s, c, ax, az, ay, psi) => {
     const g = new THREE.Group(); g.add(new THREE.Mesh(craneGeo, pm), new THREE.Mesh(craneGoldGeo, gm), new THREE.Mesh(craneCrownGeo, rm));
@@ -650,11 +693,11 @@ function buildWorld(i) {
     banner: new THREE.MeshStandardMaterial({ color: th.banner[0], emissive: th.banner[1], roughness: .9, side: THREE.DoubleSide }),
     gold: new THREE.MeshStandardMaterial({ color: 0xd2a450, metalness: .5, roughness: .38, emissive: 0x2a1804 }),
     stoneW: new THREE.MeshStandardMaterial({ color: th.stoneW ?? 0xb0a898, roughness: .7, emissive: th.wood[1] }),
-    glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(...(th.glowBox ?? [1.7, 1.3, .8])) }),
+    glow: new THREE.MeshBasicMaterial({ map: lampTex, color: new THREE.Color(...(th.glowBox ?? [1.2, 1.0, .7])) }),
     rock: new THREE.MeshStandardMaterial({ color: th.rock ?? 0x2e2c34, roughness: .95, flatShading: true }),
     blossom: new THREE.MeshStandardMaterial({ color: new THREE.Color(...(th.blossom ?? [1, .5, .75])), emissive: new THREE.Color(...(th.blossom ?? [1, .5, .75])).multiplyScalar(.3), roughness: .9, side: THREE.DoubleSide }),
     moss: new THREE.MeshStandardMaterial({ color: 0x18220e, roughness: 1 }),
-    lotusF: new THREE.MeshBasicMaterial({ color: new THREE.Color(...(th.glowBox ?? [1.7, 1.5, 1.05])) }),
+    lotusF: new THREE.MeshBasicMaterial({ color: new THREE.Color(...(th.glowBox ?? [1.2, 1.05, .8])).multiplyScalar(.85) }),
   };
   if (A === 'glass') Object.assign(MAT, {
     gwall: new THREE.MeshBasicMaterial({ map: glassTex(), color: new THREE.Color(1.25, 1.1, 1.2), transparent: true, depthWrite: false, side: THREE.DoubleSide }),
@@ -857,7 +900,7 @@ function buildWorld(i) {
   }
   // the gate to the next world, with the next world's name and a curtain of its light
   const GZ = -LEN, nxC = new THREE.Color(nx.glowC);
-  const pm = new THREE.MeshBasicMaterial({ map: portalTex, color: nxC.clone().multiplyScalar(2.2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const pm = new THREE.MeshBasicMaterial({ map: portalTex, color: nxC.clone().multiplyScalar(1.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const plq = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1), new THREE.MeshBasicMaterial({ map: plaqueTex(th.sign, nx.name), color: new THREE.Color(1.15, 1.1, 1.05) }));
   let portal;
   if (A === 'street') {
@@ -873,14 +916,14 @@ function buildWorld(i) {
     portal = new THREE.Mesh(new THREE.CircleGeometry(4.75, 48), pm); portal.position.set(0, 4.6, GZ - .2);
   }
   B.group.add(plq, portal);
-  const beyond = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: nxC, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, transparent: true, opacity: .9 }));
+  const beyond = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: nxC, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, transparent: true, opacity: .7 }));
   beyond.position.set(0, 7, GZ - 14); beyond.scale.set(34, 26, 1); B.group.add(beyond);
   B.ticks.push(t => { portal.material.opacity = .8 + .2 * Math.sin(t * 1.3); });
   if (falls) B.ticks.push(t => { fallTex.offset.y = (t * .9) % 1; });
 
   for (const k in bk) {
     if (bk[k].length) B.group.add(new THREE.Mesh(mergeGeometries(bk[k]), MAT[k]));
-    else { MAT[k].map?.dispose(); MAT[k].dispose(); }
+    else { if (MAT[k].map && !MAT[k].map.userData.keep) MAT[k].map.dispose(); MAT[k].dispose(); }
   }
   if (wire.length) {
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
@@ -920,7 +963,7 @@ function buildWorld(i) {
   if (th.moon) {
     const M = th.moon;
     const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, color: new THREE.Color(...M.col), fog: false, depthWrite: false, transparent: true }));
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: M.halo, fog: false, depthWrite: false, transparent: true, opacity: .5, blending: THREE.AdditiveBlending }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: M.halo, fog: false, depthWrite: false, transparent: true, opacity: M.haloOp ?? .3, blending: THREE.AdditiveBlending }));
     moon.scale.set(M.s, M.s, 1); halo.scale.set(M.s * 3.2, M.s * 3.2, 1); B.group.add(halo, moon);
     B.ticks.push(() => { moon.position.set(me.x + M.x, M.y, me.z - 120); halo.position.copy(moon.position); });
   }
@@ -932,11 +975,20 @@ function buildWorld(i) {
   renderer.toneMappingExposure = th.exposure;
   dustMat.color.set(th.dust); starMat.color.set(th.star); glow.material.color.set(th.glowC);
   mirror.material.uniforms.color.value.set(th.mirror);
+  mirror.material.uniforms.uDist.value = th.floor.dist ?? .0012; mirror.material.uniforms.uStr.value = th.floor.refl ?? .6;
   stone.material.map?.dispose(); stone.material.map = floorTex(th); stone.material.opacity = th.floor.op; stone.material.needsUpdate = true;
   if (th.floor.type === 'water') B.ticks.push(t => { stone.material.map.offset.y = (t * .012) % 1; });
   const P = th.walkway; crowd.visible = trio.visible = !!P;
-  if (P) { crowdData.forEach(d => { d.x = Math.sign(d.x) * R(P.x[0], P.x[1]); d.y = d.z > 8.6 ? P.yP : P.y; }); trio.position.set(P.trioX, P.y, 4.6); }
-  trioMat.color.set(th.people); crowdMat.color.set(th.people); umbMat.color.set(th.umb);
+  if (P) {
+    const hs = {}; new THREE.Color(th.people).getHSL(hs);
+    crowdData.forEach((d, k) => {
+      d.x = d.side * R(P.x[0], P.x[1]);
+      crowd.setColorAt(k, new THREE.Color().setHSL((hs.h + (d.tone - .5) * .18 + 1) % 1, .22 + d.tone * .2, .06 + d.tone * .1));
+    });
+    crowd.instanceColor.needsUpdate = true;
+    trio.position.set(P.trioX, P.trioY ?? P.y, 4.6);
+  }
+  trioMat.color.set(th.people); crowdMat.color.set(0xffffff); umbMat.color.set(th.umb);
   boat.visible = th.ride === 'boat';
   document.documentElement.style.setProperty('--c', hex(th.glowC));
 
@@ -1083,6 +1135,7 @@ function frame() {
   for (const f of world.flyers) f.update(t, dt);
   for (const fn of world.ticks) fn(t);
   updatePeople(t, dt); updateDust(t, dt);
+  mirror.material.uniforms.uTime.value = t;
   composer.render();
   if (++frames === 3) document.getElementById('veil').classList.add('off');
   requestAnimationFrame(frame);
