@@ -15,8 +15,6 @@ canvas{display:block;cursor:grab}
 canvas:active{cursor:grabbing}
 #veil{position:fixed;inset:0;background:#0b0609;display:flex;align-items:center;justify-content:center;color:#f3c58a;font:48px/1.2 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.25em;transition:opacity 1.8s ease;pointer-events:none}
 #veil.off{opacity:0}
-#hint{position:fixed;left:0;right:0;top:max(26px,env(safe-area-inset-top));text-align:center;color:rgba(255,218,170,.85);font:24px/1.2 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.12em;text-shadow:0 0 14px rgba(20,6,0,.8);transition:opacity 1.4s;pointer-events:none}
-#hint.off{opacity:0}
 #joy{position:fixed;left:28px;bottom:40px;width:116px;height:116px;border-radius:50%;border:1.5px solid rgba(255,210,150,.4);background:rgba(40,16,6,.3);display:none;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,200,140,.5)}
 @media (pointer:coarse){#joy{display:block}}
@@ -28,7 +26,6 @@ canvas:active{cursor:grabbing}
 </head>
 <body>
 <div id="veil">鱼灯夜街</div>
-<div id="hint"></div>
 <div id="joy"><i></i></div>
 <script type="module">
 import * as THREE from 'three';
@@ -41,7 +38,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // calligraphy font for signs (painted into canvas textures, so it must be loaded first)
 const CALLI = '"Ma Shan Zheng","STKaiti","KaiTi",serif';
-try { await Promise.race([document.fonts.load('96px "Ma Shan Zheng"', '鱼灯茶馆糖水夜市福满会平安喜乐面春风好运锦鲤花汤圆小吃团漫步拖动环顾左下轻推街'), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
+try { await Promise.race([document.fonts.load('96px "Ma Shan Zheng"', '鱼灯茶馆糖水夜市福满会平安喜乐面春风好运锦鲤花汤圆小吃团街'), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
 const LEN = 350; // street length
 
 // ---------- rng + helpers ----------
@@ -352,10 +349,10 @@ function makeKoi(len, c, ax, az, ay, psi) {
   const sp = R(.35, .55) * Math.sqrt(len);
   fish.push({ g, u, c, ax, az, ay, psi, ph: rnd() * 6.28, ph2: rnd() * 6.28, w: (rnd() < .5 ? -1 : 1) * sp / Math.max(ax, az), beat: 4 + 3 * sp / Math.sqrt(len) });
 }
-for (let i = 0; i < 5; i++) makeKoi(R(4.6, 6.8), new THREE.Vector3((i % 2 ? 1 : -1) * R(.6, 1.8), [9, 12.5, 10.5, 14, 8.5][i], -12 + i * 3.2), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
-for (let z = -26, i = 0; z > -LEN + 20; z -= R(16, 26), i++) makeKoi(R(4.4, 6.6), new THREE.Vector3((i % 2 ? 1 : -1) * R(.6, 1.8), R(8.5, 14), z), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
-for (let i = 0; i < 40; i++) makeKoi(R(1.8, 3.4), new THREE.Vector3(R(-2.6, 2.6), R(7, 17), R(-LEN + 15, -6)), R(1.5, 3), R(5, 12), R(.5, 1.4), R(-.25, .25));
-for (let i = 0; i < 26; i++) makeKoi(R(.8, 1.6), new THREE.Vector3(R(-3, 3), R(6, 19), R(-LEN + 10, -20)), R(1.5, 3), R(8, 18), R(.5, 1.5), R(-.25, .25));
+for (let i = 0; i < 3; i++) makeKoi(R(4.6, 6.8), new THREE.Vector3((i % 2 ? 1 : -1) * R(.6, 1.8), [10, 13, 9][i], -12 + i * 5), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
+for (let z = -32, i = 0; z > -LEN + 20; z -= R(32, 46), i++) makeKoi(R(4.4, 6.6), new THREE.Vector3((i % 2 ? 1 : -1) * R(.6, 1.8), R(8.5, 14), z), R(1, 1.8), R(3.5, 6), R(.4, .9), R(-.2, .2));
+for (let i = 0; i < 16; i++) makeKoi(R(1.8, 3.4), new THREE.Vector3(R(-2.6, 2.6), R(7, 17), R(-LEN + 15, -6)), R(1.5, 3), R(5, 12), R(.5, 1.4), R(-.25, .25));
+for (let i = 0; i < 12; i++) makeKoi(R(.8, 1.6), new THREE.Vector3(R(-3, 3), R(6, 19), R(-LEN + 10, -20)), R(1.5, 3), R(8, 18), R(.5, 1.5), R(-.25, .25));
 function koiPos(f, t, out) {
   const th = f.w * t + f.ph, cs = Math.cos(f.psi), sn = Math.sin(f.psi);
   const lx = f.ax * Math.cos(th), lz = f.az * Math.sin(th);
@@ -472,9 +469,6 @@ const joyEnd = e => { if (e.pointerId !== jid) return; jid = null; jv = { x: 0, 
 joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
 
 const touch = matchMedia('(pointer: coarse)').matches;
-const hint = document.getElementById('hint');
-hint.textContent = touch ? '左下轻推漫步　拖动环顾' : 'W A S D 漫步　拖动环顾';
-let moved = false;
 const me = { x: 0, z: 15, vx: 0, vz: 0, bob: 0 };
 const groundY = z => z > 8.6 ? -.75 : z > 6.8 ? -.75 * (z - 6.8) / 1.8 : 0;
 function updateCamera(t, dt) {
@@ -493,7 +487,6 @@ function updateCamera(t, dt) {
   me.x = THREE.MathUtils.clamp(me.x + me.vx * dt, -4.6, 4.6);
   me.z = THREE.MathUtils.clamp(me.z + me.vz * dt, -LEN + 12, 16);
   const v = Math.hypot(me.vx, me.vz); me.bob += v * dt * 2.2;
-  if (v > .3 && !moved) { moved = true; setTimeout(() => hint.classList.add('off'), 1800); }
   const m = reduce ? 0 : 1, idle = Math.max(0, 1 - v);
   const y0 = yaw + Math.sin(t * .05) * .04 * m * idle, p0 = basePitch + pitch + Math.sin(t * .08) * .02 * m;
   camera.position.set(me.x + Math.sin(t * .07) * .3 * m * idle, groundY(me.z) + 1.6 + Math.sin(me.bob * 2) * .035 * m, me.z);
