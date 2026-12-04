@@ -802,7 +802,9 @@ const laneFade = z => Math.min(1, (z - LANE.z0) / 1.5, (LANE.z1 - z) / 1.5);
 function plazaY(P, z) { return z > 8.6 ? P.yP : z > 6.8 ? P.y + (P.yP - P.y) * (z - 6.8) / 1.8 : P.y; }
 function lookToWake(d, ry) {
   if (d.lk > .001) { const to = Math.atan2(-(wake.x - d.x), -(wake.z - d.z)); let df = (to - ry) % 6.2832; if (df > Math.PI) df -= 6.2832; else if (df < -Math.PI) df += 6.2832; ry += df * d.lk; }
-  return ry;
+  // nobody ever turns all the way round to face you: at most a side profile
+  ry = ((ry + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI;
+  return THREE.MathUtils.clamp(ry, -1.45, 1.45);
 }
 // ---- the pose: a tiny skeleton per person, rebuilt every frame ----
 const PM = { root: new THREE.Matrix4(), torso: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(), c: new THREE.Matrix4(), t: new THREE.Matrix4(), r: new THREE.Matrix4() };
@@ -1471,16 +1473,16 @@ function buildWorld(i) {
       if (P.walk && !d.near && k % 3 === 1) { walkers[d.side].push(d); return; }
       const p = d.near ? spot(d.side, d.r, R(9.5, 12.5), 9.2, 13) : spot(d.side, d.r, R(Z0, Z1));
       if (!p) { d.x = 0; d.z = 1e4; return; }   // no room: stays out of sight
-      d.x = p.x; d.z = p.z; d.ry = face(d.side) + R(-1.1, 1.1); placed.push({ x: d.x, z: d.z, r: d.r });
+      d.x = p.x; d.z = p.z; d.ry = face(d.side) * R(-.3, .8); placed.push({ x: d.x, z: d.z, r: d.r });
     });
     if (P.trioDeck) {
       T.mode = 'deck'; T.x = P.trioX; T.z = 4.6;
     } else if (P.walk) {
-      // single file along each side lane, all at the same pace, so nobody ever catches up with anybody
+      // single file along each side lane, all at the same pace and all heading down the street, away from you
       T.mode = 'walk'; T.v = -.55;
       for (const side of [-1, 1]) {
         const list = walkers[side], n = list.length + (side < 0 ? 1 : 0), gap = (LANE.z1 - LANE.z0) / Math.max(1, n), z0 = R(0, gap);
-        list.forEach((d, j) => { d.x = side * P.walk + R(-.08, .08); d.v = side < 0 ? -.55 : .55; d.z = wrapZ(LANE.z0 + z0 + (j + (side < 0 ? 1 : 0)) * gap); });
+        list.forEach((d, j) => { d.x = side * P.walk + R(-.08, .08); d.v = -.55; d.z = wrapZ(LANE.z0 + z0 + (j + (side < 0 ? 1 : 0)) * gap); });
         if (side < 0) { T.x = -P.walk; T.z = wrapZ(LANE.z0 + z0); }
       }
     } else {
@@ -1572,7 +1574,10 @@ function updateCamera(t, dt) {
   const n = Math.hypot(f, s); if (n > 1) { f /= n; s /= n; }
   const th = world.th, boatRide = th.ride === 'boat', eye = th.eye ?? 1.6, xl = th.xLim ?? 4.4;
   const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.5 : 3.2) * (boatRide ? .8 : 1);
-  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), a = Math.min(1, dt * 6);
+  // W / S always walk straight along the street (toward whichever end you face), A / D step sideways
+  const ahead = Math.cos(yaw) >= 0 ? 1 : -1, fx = 0, fz = -ahead, rx = ahead, rz = 0, a = Math.min(1, dt * 6);
+  // while you walk, the view settles back square to the street, so it never sits a little crooked
+  if (f && !drag) { const base = ahead > 0 ? 0 : Math.PI, tgt = base + Math.round((yawT - base) / 6.2832) * 6.2832, dy = tgt - yawT; if (Math.abs(dy) < .7) yawT += dy * Math.min(1, dt * 1.6); }
   me.vx += ((fx * f + rx * s) * sp - me.vx) * a; me.vz += ((fz * f + rz * s) * sp - me.vz) * a;
   me.x = THREE.MathUtils.clamp(me.x + me.vx * dt, -xl, xl);
   me.z = THREE.MathUtils.clamp(me.z + me.vz * dt, -LEN - 2, th.zMax ?? 16);
@@ -1586,7 +1591,7 @@ function updateCamera(t, dt) {
   me.y += (groundY(me.z) - me.y) * Math.min(1, dt * 4);
   // while the giant koi is down in front of you, the view eases level so you meet it eye to eye
   lookBias += ((world.story?.face ? 1 : 0) - lookBias) * Math.min(1, dt * .9);
-  const y0 = yaw + Math.sin(t * .05) * .012 * m, p0 = (basePitch + (th.pitch ?? 0)) * (1 - .9 * lookBias) + pitch + Math.sin(t * .08) * .006 * m;
+  const y0 = yaw, p0 = (basePitch + (th.pitch ?? 0)) * (1 - .9 * lookBias) + pitch;
   // on the water the boat rises and rolls a little, slowly
   const heave = boatRide ? Math.sin(t * .8) * .03 : Math.sin(t * .6) * .012;
   camera.position.set(me.x, me.y + eye + heave * m, me.z);
