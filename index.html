@@ -439,6 +439,73 @@ function koiTex(kind) {
   }
   return tex(c);
 }
+// ---- the koi lanterns: hand-made paper fish on a bamboo frame, lit from inside ----
+// texture layout: x runs round the body (0 and 256 = belly, 128 = back), y runs nose (0) to tail (512)
+const KL_RIBS = Array.from({ length: 12 }, (_, k) => .06 + k * .07);   // where the bamboo hoops sit, as a fraction from tail (0) to nose (1)
+function koiLanternTex(kind) {
+  const [c, x] = cnv(512, 1024); x.scale(2, 2);
+  const P = {
+    0: { back: '#ec4a20', flank: '#ffa070', belly: '#fff3e2', patch: '#e2330f', ink: 'rgba(130,34,8,.42)' },      // red and white
+    1: { back: '#fff0dc', flank: '#fff6ea', belly: '#fffaf2', patch: '#e2330f', ink: 'rgba(150,70,30,.34)' },      // white with a red crown
+    2: { back: '#f78a10', flank: '#ffb84a', belly: '#fff0c8', patch: '#f07010', ink: 'rgba(140,60,0,.42)' },       // gold
+    3: { back: '#d8240c', flank: '#ff6a30', belly: '#ffe8d0', patch: '#b81806', ink: 'rgba(110,20,0,.45)' },       // deep red
+    giant: { back: '#f5a020', flank: '#ffcf6a', belly: '#fff2cc', patch: '#e04a16', ink: 'rgba(150,50,0,.45)' },
+  }[kind];
+  // body colour: pale belly, warm flanks, strong back
+  const g = x.createLinearGradient(0, 0, 256, 0);
+  [[0, P.belly], [.08, P.belly], [.2, P.flank], [.36, P.back], [.64, P.back], [.8, P.flank], [.92, P.belly], [1, P.belly]].forEach(([s, col]) => g.addColorStop(s, col));
+  x.fillStyle = g; x.fillRect(0, 0, 256, 512);
+  // painted patches in soft overlapping brush strokes, kept to the back and flanks
+  const blob = (cx, cy, rx, ry, col, a = .3) => { const r0 = nr(0, 3); x.fillStyle = col; for (let i = 0; i < 6; i++) { x.globalAlpha = a; x.beginPath(); x.ellipse(cx + nr(-4, 4), cy + nr(-5, 5), rx * nr(.82, 1.08), ry * nr(.82, 1.08), r0 + nr(-.15, .15), 0, 6.283); x.fill(); } x.globalAlpha = 1; };
+  if (kind === 0 || kind === 'giant') for (let i = 0; i < 5; i++) blob(nr(70, 186), nr(130, 430), nr(28, 50), nr(36, 74), P.patch, .36);
+  if (kind === 0) blob(128, 46, 60, 36, '#fff4e8', .4);
+  if (kind === 1) { blob(128, 52, 34, 30, P.patch, .45); }
+  if (kind === 2) { for (let i = 0; i < 3; i++) blob(nr(84, 172), nr(150, 420), nr(18, 34), nr(26, 52), '#e8501a', .26); blob(128, 50, 40, 30, '#fff2d6', .35); }
+  if (kind === 3) for (let i = 0; i < 3; i++) blob(nr(30, 226), nr(140, 420), nr(14, 24), nr(20, 40), '#ffe6c8', .22);
+  // the scales: painted rows, each a little arc that opens toward the tail, the nearer-the-head rows overlapping
+  const sy0 = 512 * (1 - .8), sy1 = 512 * (1 - .07), sw = 9, sh = 10;
+  for (let row = Math.floor((sy1 - sy0) / (sh * .8)); row >= 0; row--) {
+    const cy = sy0 + row * sh * .8, off = row % 2 ? sw : 0, shrink = Math.min(1, (sy1 - cy) / 60 + .45);
+    for (let cx = off; cx < 256 + sw; cx += sw * 2) {
+      const rx = sw * shrink, ry = sh * shrink;
+      const sg = x.createRadialGradient(cx, cy + ry * .2, 0, cx, cy + ry * .2, ry * 1.1);
+      sg.addColorStop(0, 'rgba(255,250,236,.16)'); sg.addColorStop(1, 'rgba(255,250,236,0)'); x.fillStyle = sg;
+      x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI); x.fill();
+      x.strokeStyle = P.ink; x.lineWidth = 1.1; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, .15, Math.PI - .15); x.stroke();
+      x.strokeStyle = 'rgba(255,214,120,.22)'; x.lineWidth = .7; x.beginPath(); x.ellipse(cx, cy - 1.5, rx * .72, ry * .72, 0, .3, Math.PI - .3); x.stroke();
+    }
+  }
+  // the head: a brushed gill line on each side, a soft blush round the eye, a lighter brow
+  for (const fx of [64, 192]) {
+    x.strokeStyle = P.ink; x.lineWidth = 2.4; x.beginPath(); x.moveTo(fx - 46, 96); x.quadraticCurveTo(fx, 128, fx + 46, 96); x.stroke();
+    x.lineWidth = 1; x.beginPath(); x.moveTo(fx - 38, 88); x.quadraticCurveTo(fx, 114, fx + 38, 88); x.stroke();
+    const bg = x.createRadialGradient(fx, 74, 2, fx, 74, 30); bg.addColorStop(0, 'rgba(230,60,20,.32)'); bg.addColorStop(1, 'rgba(230,60,20,0)'); x.fillStyle = bg; x.fillRect(fx - 32, 42, 64, 64);
+  }
+  // the bamboo frame showing through: a dark hoop at every rib with a soft shadow either side, and faint long strips
+  for (const t of KL_RIBS) {
+    const y = 512 * (1 - t), sg = x.createLinearGradient(0, y - 7, 0, y + 7);
+    sg.addColorStop(0, 'rgba(70,28,6,0)'); sg.addColorStop(.5, 'rgba(70,28,6,.12)'); sg.addColorStop(1, 'rgba(70,28,6,0)');
+    x.fillStyle = sg; x.fillRect(0, y - 7, 256, 14); x.fillStyle = 'rgba(60,24,4,.26)'; x.fillRect(0, y - .7, 256, 1.4);
+  }
+  x.fillStyle = 'rgba(70,28,6,.12)'; for (let k = 0; k < 10; k++) x.fillRect(k * 25.6 - .6, 0, 1.2, 512);
+  xuan(x, 256, 512, 1.4);
+  return tex(c);
+}
+// fins and tail: thin paper on fanned bamboo splints, coloured at the root, paler toward the tip with a painted edge
+// (u runs tip 0 -> root 1; the splints fan out from the root)
+function finTexL(tip, mid, root, edge) {
+  const [c, x] = cnv(256, 256);
+  const g = x.createLinearGradient(0, 0, 256, 0);
+  g.addColorStop(0, `rgba(${edge},.9)`); g.addColorStop(.1, `rgba(${edge},.78)`); g.addColorStop(.22, `rgba(${tip},.6)`); g.addColorStop(.6, `rgba(${mid},.72)`); g.addColorStop(1, `rgba(${root},.9)`);
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i <= 22; i++) {
+    const y1 = i / 22 * 256, y0 = 128 + (y1 - 128) * .3, cy = (y0 + y1) / 2 + nr(-4, 4);
+    x.strokeStyle = 'rgba(255,240,215,.22)'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(256, y0); x.quadraticCurveTo(128, cy, 0, y1); x.stroke();
+    x.strokeStyle = 'rgba(90,34,6,.5)'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(256, y0); x.quadraticCurveTo(128, cy, 0, y1); x.stroke();
+  }
+  xuan(x, 256, 256, .8);
+  return tex(c);
+}
 function finTex(a, b, d) {
   const [c, x] = cnv(256, 256);
   for (let y = 0; y < 256; y += 2) {
@@ -543,6 +610,51 @@ const finGeo = keep((() => {
 })());
 const eyeGeo = keep((() => { const a = new THREE.SphereGeometry(.026, 12, 8), b = a.clone(); a.translate(.064, .03, .4); b.translate(-.064, .03, .4); return mergeGeometries([a, b]); })());
 const eyeMat = keep(new THREE.MeshStandardMaterial({ color: 0x050202, roughness: .1, metalness: .2 }));
+// koi lantern geometry: a paper body that puckers between the bamboo hoops and the long strips, an open round mouth,
+// the hoops themselves, big round eyes with a gold rim, whiskers, and a little red tassel under the belly
+const KL = (() => {
+  const base = t => Math.max(t > .5 ? .048 : .02, .168 * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.35)), .62));
+  const rad = t => { let r = base(t); for (const k of KL_RIBS) r *= 1 - .045 * Math.exp(-(((t - k) / .011) ** 2)); return r; };
+  const sec = (p, i) => { p.setX(i, p.getX(i) * .8); if (p.getY(i) < 0) p.setY(i, p.getY(i) * 1.08); };   // a taller-than-wide body with a fuller belly
+  const pts = []; for (let i = 0; i <= 200; i++) { const t = i / 200; pts.push(new THREE.Vector2(rad(t), t - .5)); }
+  const body = new THREE.LatheGeometry(pts, 50); body.rotateX(Math.PI / 2);
+  { const p = body.attributes.position, uv = body.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const f = 1 - .03 * Math.pow(1 - Math.abs(Math.sin(uv.getX(i) * Math.PI * 10)), 3); p.setX(i, p.getX(i) * f); p.setY(i, p.getY(i) * f); sec(p, i); }
+    body.computeVertexNormals(); }
+  const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const at = (g, x, y, z) => { g.translate(x, y, z); return g; };
+  const BAMBOO = [.36, .19, .08], RED = [.62, .14, .07], GOLD = [.78, .54, .2], DEEP = [.5, .08, .05];
+  const parts = [];
+  for (const t of KL_RIBS) { const h = new THREE.TorusGeometry(rad(t) + .001, .0028, 4, 44); const p = h.attributes.position; for (let i = 0; i < p.count; i++) sec(p, i); h.translate(0, 0, t - .5); parts.push(col(h, BAMBOO)); }
+  { const lip = new THREE.TorusGeometry(.05, .011, 8, 30); const p = lip.attributes.position; for (let i = 0; i < p.count; i++) sec(p, i); parts.push(col(at(lip, 0, 0, .498), RED)); }
+  parts.push(col(at(new THREE.CircleGeometry(.044, 24), 0, 0, .49), [1, .66, .34]));   // candlelight seen through the open mouth
+  const te = .875, ex = rad(te) * .8 - .012, ez = te - .5;
+  for (const s of [-1, 1]) {
+    const w = new THREE.SphereGeometry(.04, 18, 12); w.scale(.62, 1, 1); parts.push(col(at(w, s * ex, .02, ez), [.84, .8, .7]));
+    const ring = new THREE.TorusGeometry(.041, .0065, 6, 28); ring.rotateY(Math.PI / 2); parts.push(col(at(ring, s * (ex + .008), .02, ez), GOLD));
+    parts.push(col(at(new THREE.SphereGeometry(.024, 14, 10), s * (ex + .014), .024, ez + .004), [.03, .02, .02]));
+    parts.push(col(at(new THREE.SphereGeometry(.0065, 8, 6), s * (ex + .036), .034, ez + .012), [1, .97, .9]));
+    const V = (a, b, c) => new THREE.Vector3(s * a, b, c);
+    parts.push(col(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(.034, -.028, .494), V(.075, -.05, .522), V(.13, -.09, .5), V(.165, -.16, .44), V(.17, -.21, .39)]), 20, .0045, 5), RED));
+    parts.push(col(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(.04, -.005, .49), V(.07, 0, .516), V(.105, -.018, .51), V(.125, -.045, .49)]), 12, .0035, 5), RED));
+  }
+  const by = -rad(.55) * 1.08;
+  parts.push(col(at(new THREE.CylinderGeometry(.0028, .0028, .07, 5), 0, by - .03, .05), DEEP));
+  parts.push(col(at(new THREE.SphereGeometry(.012, 10, 8), 0, by - .07, .05), GOLD));
+  parts.push(col(at(new THREE.SphereGeometry(.009, 8, 6), 0, by - .087, .05), RED));
+  parts.push(col(at(new THREE.ConeGeometry(.024, .11, 12, 1, true), 0, by - .145, .05), [.72, .1, .06]));
+  return { body: keep(body), trim: keep(mergeGeometries(parts)) };
+})();
+// paper lit from inside: brightest where the paper faces you, dimmer toward the outline where it turns away
+function paperGlow(mat) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= mix(0.5, 1.18, pow(abs(dot(normalize(vViewPosition), normal)), 0.7));`);
+  };
+}
+
 // jellyfish
 const bellGeo = keep((() => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, ph = t * Math.PI * .53; pts.push(new THREE.Vector2(Math.max(.001, Math.sin(ph) * (1 + .06 * t ** 6)), Math.cos(ph) * .72 - .05 * t ** 6)); } pts.reverse(); return new THREE.LatheGeometry(pts, 40); })());
 const coreGeo = keep(new THREE.SphereGeometry(.38, 16, 10));
@@ -924,16 +1036,19 @@ function pathPos(f, t, out) {
 }
 function orient(f, t) { pathPos(f, t, f.g.position); pathPos(f, t + .08, V2); f.g.lookAt(V2); }
 
-function koiMaker(texs, finT, emis, rough = .35) {
+function koiMaker(texs, finT, emis, rough = .35, lantern = false) {
   return (len, c, ax, az, ay, psi) => {
-    const kt = pick(texs), u = { uT: { value: rnd() * 10 }, uAmp: { value: R(.08, .12) } };
+    const kt = pick(texs), u = { uT: { value: rnd() * 10 }, uAmp: { value: R(.08, .12) } }, ft = Array.isArray(finT) ? pick(finT) : finT;
     const bm = new THREE.MeshStandardMaterial({ map: kt, emissive: 0xffffff, emissiveMap: kt, emissiveIntensity: emis, roughness: rough, metalness: .05 });
-    const fm = new THREE.MeshStandardMaterial({ map: finT, emissive: 0xffffff, emissiveMap: finT, emissiveIntensity: emis + .1, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .6 });
+    const fm = new THREE.MeshStandardMaterial({ map: ft, emissive: 0xffffff, emissiveMap: ft, emissiveIntensity: emis + .1, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .6 });
     swim(bm, u); swim(fm, u);
-    const g = new THREE.Group(); g.add(new THREE.Mesh(bodyGeo, bm), new THREE.Mesh(finGeo, fm), new THREE.Mesh(eyeGeo, eyeMat));
+    const g = new THREE.Group();
+    if (lantern) { const tm = new THREE.MeshBasicMaterial({ vertexColors: true }); swim(tm, u); paperGlow(bm); g.add(new THREE.Mesh(KL.body, bm), new THREE.Mesh(finGeo, fm), new THREE.Mesh(KL.trim, tm)); }
+    else g.add(new THREE.Mesh(bodyGeo, bm), new THREE.Mesh(finGeo, fm), new THREE.Mesh(eyeGeo, eyeMat));
     g.scale.setScalar(len); B.group.add(g);
     const f = mover(g, c, ax, az, ay, psi, R(.35, .55) * Math.sqrt(len)); f.r = .45 * len; f.ry = .3 * len; const beat = 4 + 3 * f.sp / Math.sqrt(len);
-    f.update = (t, dt) => { orient(f, t); g.rotateZ(Math.sin(t * .7 + f.ph) * .12); u.uT.value += dt * beat; };
+    // the candle inside breathes a little
+    f.update = (t, dt) => { orient(f, t); g.rotateZ(Math.sin(t * .7 + f.ph) * .12); u.uT.value += dt * beat; if (lantern) bm.emissiveIntensity = emis * (1 + .05 * Math.sin(t * 5.3 + f.ph * 7) + .03 * Math.sin(t * 11.9 + f.ph2 * 5)); };
     B.flyers.push(f);
   };
 }
@@ -944,18 +1059,15 @@ function koiMaker(texs, finT, emis, rough = .35) {
 // and it sheds a trail of sparks.
 const wake = new V3(0, 0, 1e9);
 const fishLight = new THREE.PointLight(0xffa860, 0, 14, 2); scene.add(fishLight);
-const eyeWhiteGeo = keep((() => { const a = new THREE.SphereGeometry(.042, 14, 10), b = a.clone(); a.translate(.058, .03, .392); b.translate(-.058, .03, .392); return mergeGeometries([a, b]); })());
 const GS = 4.2; // its length in metres
-const giantPupilGeo = keep((() => { const a = new THREE.SphereGeometry(.024, 14, 10), b = a.clone(); a.translate(.08, .035, .418); b.translate(-.08, .035, .418); return mergeGeometries([a, b]); })());
 function giantKoi() {
-  const kt = koiTex('giant'), ft = finTex('255,228,160', '255,150,60', '70,150,110'), u = { uT: { value: 0 }, uAmp: { value: .08 } };
+  const kt = koiLanternTex('giant'), ft = finTexL('255,240,200', '255,170,70', '235,90,20', '190,50,10'), u = { uT: { value: 0 }, uAmp: { value: .08 } };
   const bm = new THREE.MeshStandardMaterial({ map: kt, color: 0x7a7a7a, emissive: 0xffffff, emissiveMap: kt, emissiveIntensity: .34, roughness: .9 });
   const fm = new THREE.MeshStandardMaterial({ map: ft, color: 0x8a8a8a, emissive: 0xffffff, emissiveMap: ft, emissiveIntensity: .3, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .8 });
-  swim(bm, u); swim(fm, u);
+  const tm = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(.8, .8, .8) });
+  swim(bm, u); swim(fm, u); swim(tm, u); paperGlow(bm);
   const g = new THREE.Group(); g.visible = false;
-  g.add(new THREE.Mesh(bodyGeo, bm), new THREE.Mesh(finGeo, fm), new THREE.Mesh(eyeWhiteGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, .44, .36) })), new THREE.Mesh(giantPupilGeo, eyeMat));
-  // the round open mouth of a fish lantern, lit from inside
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(.95, .5, .2) })); mouth.scale.set(1, .85, .3); mouth.position.z = .47; g.add(mouth);
+  g.add(new THREE.Mesh(KL.body, bm), new THREE.Mesh(finGeo, fm), new THREE.Mesh(KL.trim, tm));
   g.scale.setScalar(GS); B.group.add(g);
   // spark trail
   const SN = 90, sp = new Float32Array(SN * 3).fill(-999), sv = new Float32Array(SN * 3), life = new Float32Array(SN);
@@ -1423,7 +1535,7 @@ function buildWorld(i) {
 
   // what flies here
   if (th.flyer === 'koi') {
-    spawnAll(koiMaker([0, 0, 0, 1, 2].map(koiTex), finTex('255,236,210', '255,170,110', '240,80,30'), .32, .85), { big: [4.4, 6.6], mid: [1.8, 3.4], small: [.8, 1.6], nMid: 5, nSmall: 4 });
+    spawnAll(koiMaker([0, 0, 3, 1, 2].map(koiLanternTex), [finTexL('255,236,214', '255,150,90', '232,64,20', '196,36,12'), finTexL('255,232,190', '255,180,70', '238,120,16', '210,64,10')], .28, .85, true), { big: [4.4, 6.6], mid: [1.8, 3.4], small: [.8, 1.6], nMid: 5, nSmall: 4 });
     if (th.story === 'giantKoi') giantKoi();
   } else if (th.flyer === 'jelly') {
     spawnAll(jellyMaker(), { big: [2.2, 3.2], mid: [1, 1.8], small: [.45, .85], nHero: 1, nMid: 3, nSmall: 3 });
