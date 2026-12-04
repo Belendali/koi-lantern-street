@@ -571,11 +571,11 @@ const sprigGeos = [0, 1, 2].map(() => {
   for (let i = 0; i < 7; i++) { const l = new THREE.PlaneGeometry(.13, .7); l.translate(0, .35, 0); l.rotateZ((rnd() < .5 ? -1 : 1) * R(.7, 1.3)); l.rotateY(R(0, 6.28)); l.translate(0, R(-.5, .75), 0); p.push(l); }
   return keep(mergeGeometries(p));
 });
-// people: three kinds of robed figures, all facing -z
-//  A woman in a flared ru-skirt with wide sleeves, a cross collar, a draped shawl, hair bun + ribbon + pin, red sash
-//  B man in a long robe with a cross collar, a straw hat on a chin strap, dark belt and a jade pendant
-//  C youth in a short jacket + trousers, hair in two buns, holding a little lantern on a stick
-// each kind = cloth (tinted per person, woven texture with a hem band) + fixed parts (skin / face / hair / trims, vertex coloured) [+ lantern glow]
+// people: three kinds of figures, all facing -z, each with a jointed body (hips, knees, ankles, shoulders, elbows)
+//  A woman: ankle-length ru-skirt, wide bell sleeves, cross collar, shawl over the back, hair bun + ribbon + pin, red sash, embroidered shoes
+//  B man: knee-length robe over trousers, cross collar, straw hat on a chin strap, dark belt + jade pendant, cloth boots
+//  C youth: short jacket + trousers, two hair buns, black shoes, holding a little lantern on a stick
+// each kind = torso (cloth tinted per person + fixed trims) and limb segments, all instanced; the pose is set every frame
 const figClothTex = keep((() => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
   x.fillStyle = '#e8e4dc'; x.fillRect(0, 0, 256, 512);
@@ -594,16 +594,17 @@ const figClothTex = keep((() => {
 const figKinds = (() => {
   const C = c => new THREE.Color(c);
   const SKIN = C('#b98b6a'), HAIR = C('#17110d'), GOLD = C('#c9a14a'), RED = C('#8e2b2b'), INK = C('#26211d'), STRAW = C('#8a6a40'), WOOD = C('#4a3020'),
-    CREAM = C('#d8cfbf'), EYE = C('#1c1410'), LIP = C('#9a4a3e'), JADE = C('#5f8f76'), SILK = C('#b89a6a');
+    CREAM = C('#d8cfbf'), EYE = C('#1c1410'), LIP = C('#9a4a3e'), JADE = C('#5f8f76'), SILK = C('#b89a6a'),
+    PANTS_A = C('#bfb39c'), PANTS_B = C('#3a3029'), PANTS_Y = C('#2e2620'), SOLE = C('#d2c6b0'), SHOE_A = C('#7a2a22'), BOOT = C('#221c18'), SOLE_B = C('#6a5a48');
   const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-  // texture v follows height, so the hem band sits at the bottom of every robe and sleeve
+  // texture v follows height, so the hem band sits at the bottom of every robe and cuff
   const vH = g => { const p = g.attributes.position, uv = g.attributes.uv; let a = 1e9, b = -1e9; for (let i = 0; i < p.count; i++) { a = Math.min(a, p.getY(i)); b = Math.max(b, p.getY(i)); } for (let i = 0; i < p.count; i++) uv.setY(i, (p.getY(i) - a) / (b - a)); return g; };
+  const vMid = g => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, .45); return g; };
   const lathe = (pts, sz) => vH(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 32)).scale(1, 1, sz);
   const at = (g, x, y, z, rx = 0, rz = 0) => { if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); return g.translate(x, y, z); };
   const ball = (r, sx = 1, sy = 1, sz = 1, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h).scale(sx, sy, sz);
   const cyl = (r0, r1, h, n = 16) => new THREE.CylinderGeometry(r0, r1, h, n);
   const tube = (pts, rad, col, n = 24) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), n, rad, 5), col);
-  // radius of a lathe profile at height y, to lay collar bands on the robe's surface
   const rAt = (pts, y) => { for (let i = 1; i < pts.length; i++) { const [r0, y0] = pts[i - 1], [r1, y1] = pts[i]; if (y1 !== y0 && y >= Math.min(y0, y1) && y <= Math.max(y0, y1)) return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return pts[pts.length - 1][0]; };
   // a flat strip of cloth along a curve, lying against the body (its face points away from the body's axis)
   const ribbon = (pts, wd, col, n = 40) => {
@@ -630,41 +631,70 @@ const figKinds = (() => {
     paint(at(ball(.02, 1, .28, .4, 10, 6), 0, y - .048, -.083), LIP),
     ...[-1, 1].map(s => paint(at(ball(.022, .45, 1, .8, 8, 6), s * .088, y - .006, .006), SKIN)),
   ];
-  const hand = (x, y, z) => paint(at(ball(.034, .8, 1.15, .75), x, y, z), SKIN);
-  const ptsA = [[0, .02], [.29, .02], [.3, .05], [.285, .16], [.24, .55], [.185, .9], [.165, .97], [.17, 1.05], [.182, 1.18], [.19, 1.3], [.15, 1.38], [.1, 1.43], [.04, 1.46]];
+  // limbs: each segment hangs from its joint at the origin, pointing down -y; the foot sits under the ankle, toe towards -z
+  const AH = .074; // ankle to sole
+  const legParts = (th, sh, rT, rK, rA, col) => ({
+    thigh: [paint(at(cyl(rT, rK, th, 14), 0, -th / 2, 0), col), paint(at(ball(rK, 1, 1, 1, 12, 8), 0, -th, 0), col)],
+    shin: [paint(at(cyl(rK, rA, sh, 14), 0, -sh / 2, 0), col), paint(at(ball(rA * 1.05, 1, 1, 1, 10, 8), 0, -sh, 0), col)],
+  });
+  const shoe = (up, sole, len, boot) => [
+    paint(at(ball(.05, 1, .62, len / .1, 16, 8), 0, -.04, -.035), up),
+    paint(at(new THREE.BoxGeometry(.094, .018, len + .016), 0, -.065, -.035), sole),
+    ...(boot ? [paint(at(cyl(.056, .052, .13, 14), 0, .02, 0), up)] : []),
+  ];
+  const armParts = (up, fore, r0, r1, r2) => ({
+    upper: [vMid(at(cyl(r0, r1, up, 16), 0, -up / 2, 0)), vMid(ball(r0, 1, 1, 1, 14, 8))],
+    fore: [at(vH(cyl(r1, r2, fore, 16)), 0, -fore / 2, 0), vMid(ball(r1, 1, 1, 1, 14, 8))],
+    hand: [paint(at(ball(.034, .8, 1.15, .75), 0, -fore - .02, 0), SKIN)],
+  });
+  const ptsA = [[.285, .12], [.29, .15], [.28, .26], [.24, .6], [.185, .9], [.165, .97], [.17, 1.05], [.182, 1.18], [.19, 1.3], [.15, 1.38], [.1, 1.43], [.04, 1.46]];
   const A = {
-    cloth: [lathe(ptsA, .8), at(vH(cyl(.052, .13, .54)), -.22, 1.06, 0, 0, -.15), at(vH(cyl(.052, .13, .54)), .22, 1.06, 0, 0, .15)],
-    fixed: [...head(1.6), ...face(1.6), paint(at(ball(.058), 0, 1.7, .065), HAIR), paint(at(new THREE.TorusGeometry(.052, .009, 6, 20), 0, 1.69, .07), RED),
+    th: .4, sh: .4, hx: .085, shoulder: [.19, 1.31], up: .27, fl: .27, roll: .24, ampH: .25, ampA: .15, r: .4,
+    torsoC: [lathe(ptsA, .8)],
+    torsoF: [...head(1.6), ...face(1.6), paint(at(ball(.058), 0, 1.7, .065), HAIR), paint(at(new THREE.TorusGeometry(.052, .009, 6, 20), 0, 1.69, .07), RED),
       paint(at(cyl(.007, .007, .22, 4), .02, 1.72, .07, 0, 1.2), GOLD), paint(at(ball(.012), .12, 1.77, .07), GOLD),
       paint(at(cyl(.172, .176, .07, 32).scale(1, 1, .82), 0, .98, 0), RED), paint(at(new THREE.BoxGeometry(.045, .32, .012), .04, .8, -.172, 0, .1), RED), paint(at(new THREE.BoxGeometry(.04, .26, .012), -.02, .82, -.17, 0, -.08), RED),
       ...collar(ptsA, .8, 1.415, 1.02, CREAM),
-      ribbon([[-.36, .5, -.03], [-.41, .86, .03], [-.29, 1.17, .15], [0, 1.31, .185], [.29, 1.17, .15], [.41, .86, .03], [.37, .46, -.03]], .085, SILK, 60),
-      ...[-1, 1].map(s => paint(at(ball(.045, .8, .5, 1.4, 10, 6), s * .08, .025, -.22), INK)),
-      hand(-.25, .78, -.01), hand(.25, .78, -.01)],
+      ribbon([[-.13, 1.38, .078], [-.12, 1.2, .13], [0, 1.0, .155], [.12, 1.2, .13], [.13, 1.38, .078]], .09, SILK, 40)],
+    ...legParts(.4, .4, .07, .056, .044, PANTS_A),
+    foot: [...shoe(SHOE_A, SOLE, .2), paint(at(ball(.018), 0, -.03, -.14), GOLD)],
+    ...armParts(.27, .27, .05, .07, .11),
   };
-  const ptsB = [[0, .02], [.25, .02], [.252, .08], [.245, .2], [.222, .6], [.205, .95], [.2, 1.2], [.212, 1.31], [.16, 1.39], [.11, 1.44], [.04, 1.47]];
+  const ptsB = [[.24, .5], [.242, .55], [.225, .68], [.205, .95], [.2, 1.2], [.212, 1.31], [.16, 1.39], [.11, 1.44], [.04, 1.47]];
   const B = {
-    cloth: [lathe(ptsB, .85), at(vH(cyl(.055, .095, .5)), -.228, 1.08, 0, 0, -.1), at(vH(cyl(.055, .095, .5)), .228, 1.08, 0, 0, .1)],
-    fixed: [...head(1.61, .75), ...face(1.61), paint(at(cyl(.21, .214, .08, 32).scale(1, 1, .86), 0, 1.0, 0), INK),
+    th: .42, sh: .41, hx: .095, shoulder: [.2, 1.33], up: .29, fl: .27, roll: .19, ampH: .3, ampA: .24, r: .36,
+    torsoC: [lathe(ptsB, .85)],
+    torsoF: [...head(1.61, .75), ...face(1.61), paint(at(cyl(.21, .214, .08, 32).scale(1, 1, .86), 0, 1.0, 0), INK),
       ...collar(ptsB, .85, 1.425, 1.04, CREAM),
       paint(at(cyl(.004, .004, .1, 4), .07, .91, -.19), INK), paint(at(ball(.022, 1, 1.2, .5), .07, .84, -.192), JADE),
       paint(at(new THREE.ConeGeometry(.27, .13, 32), 0, 1.765, 0), STRAW), paint(at(cyl(.07, .09, .07, 20), 0, 1.81, 0), STRAW), paint(at(ball(.022), 0, 1.85, 0), STRAW),
-      tube([[-.095, 1.72, 0], [-.095, 1.6, -.02], [-.066, 1.545, -.062], [0, 1.527, -.079], [.066, 1.545, -.062], [.095, 1.6, -.02], [.095, 1.72, 0]], .004, INK),
-      ...[-1, 1].map(s => paint(at(ball(.05, .8, .5, 1.4, 10, 6), s * .09, .025, -.215), INK)),
-      hand(-.258, .8, 0), hand(.258, .8, 0)],
+      tube([[-.095, 1.72, 0], [-.095, 1.6, -.02], [-.066, 1.545, -.062], [0, 1.527, -.079], [.066, 1.545, -.062], [.095, 1.6, -.02], [.095, 1.72, 0]], .004, INK)],
+    ...legParts(.42, .41, .075, .06, .046, PANTS_B),
+    foot: shoe(BOOT, SOLE_B, .21, true),
+    ...armParts(.29, .27, .055, .07, .09),
   };
-  const ptsY = [[0, .58], [.2, .58], [.205, .68], [.185, 1.0], [.175, 1.16], [.195, 1.26], [.11, 1.36], [.04, 1.39]];
+  const ptsY = [[.2, .56], [.205, .66], [.185, 1.0], [.175, 1.16], [.195, 1.26], [.11, 1.36], [.04, 1.39]];
+  // the youth's right hand holds a stick with a little lantern; built in the forearm's frame for its holding pose
+  const holdY = { sh: .55, el: 1.0 }, d = new V3(0, -.5, -.85).normalize(), hy = -.22 - .02, tip = new V3(0, hy, 0).addScaledVector(d, .5);
   const Y = {
-    cloth: [lathe(ptsY, .85), at(vH(cyl(.05, .058, .44)), -.215, 1.05, 0, 0, -.06), at(vH(cyl(.05, .058, .42)), .2, 1.09, -.13, .7)],
-    fixed: [...head(1.53), ...face(1.53), ...[-1, 1].map(s => paint(at(ball(.045), s * .075, 1.62, .03), HAIR)), ...[-1, 1].map(s => paint(at(new THREE.TorusGeometry(.04, .007, 6, 16), s * .075, 1.6, .03, 0, s * .5), RED)),
+    th: .27, sh: .25, hx: .08, shoulder: [.18, 1.27], up: .23, fl: .22, roll: .12, ampH: .32, ampA: .26, r: .36, holdR: holdY,
+    torsoC: [lathe(ptsY, .85)],
+    torsoF: [...head(1.53), ...face(1.53), ...[-1, 1].map(s => paint(at(ball(.045), s * .075, 1.62, .03), HAIR)), ...[-1, 1].map(s => paint(at(new THREE.TorusGeometry(.04, .007, 6, 16), s * .075, 1.6, .03, 0, s * .5), RED)),
       paint(at(cyl(.19, .192, .05, 32).scale(1, 1, .85), 0, .9, 0), RED), ...collar(ptsY, .85, 1.345, .98, GOLD),
-      paint(at(cyl(.068, .058, .6), -.08, .3, 0), INK), paint(at(cyl(.068, .058, .6), .08, .3, 0), INK),
-      ...[-1, 1].map(s => paint(at(ball(.05, .9, .55, 1.6, 10, 6), s * .08, .03, -.04), INK)),
-      hand(-.24, .82, 0), hand(.2, .92, -.27),
-      paint(at(cyl(.008, .008, .5, 5), .2, 1.045, -.49, -1.05), WOOD), paint(at(cyl(.003, .003, .08, 3), .2, 1.13, -.71), WOOD)],
-    glow: at(ball(.062, 1, 1.25, 1), .2, 1.02, -.71),
+      paint(at(cyl(.15, .16, .1, 20).scale(1, 1, .85), 0, .61, 0), PANTS_Y)],
+    ...legParts(.27, .25, .068, .055, .042, PANTS_Y),
+    foot: shoe(INK, SOLE, .17),
+    ...armParts(.23, .22, .05, .048, .042),
+    prop: [paint(at(cyl(.008, .008, .5, 5), 0, hy + d.y * .25, d.z * .25, Math.atan2(d.z, d.y)), WOOD), paint(at(cyl(.003, .003, .08, 3), 0, tip.y, tip.z + .04, Math.PI / 2), WOOD)],
+    glow: [at(ball(.062, 1, 1, 1.25), 0, tip.y, tip.z + .15)],
   };
-  return [A, B, Y].map(k => ({ cloth: keep(mergeGeometries(k.cloth)), fixed: keep(mergeGeometries(k.fixed)), glow: k.glow && keep(k.glow) }));
+  const M = a => keep(mergeGeometries(a));
+  return [A, B, Y].map(k => {
+    const o = { ...k, hipY: k.th + k.sh + AH };
+    for (const key of ['torsoC', 'torsoF', 'thigh', 'shin', 'foot', 'upper', 'fore', 'hand', 'prop', 'glow']) if (k[key]) o[key] = M(k[key]);
+    o.stride = 4 * (k.th + k.sh) * Math.sin(k.ampH);   // metres per full gait cycle
+    return o;
+  });
 })();
 // soft traditional robe colours (indigo, brick, ochre, jade, oat, plum, slate, rust, mist, tea)
 const ROBES = ['#3b4a6b', '#7a3a3a', '#8a6a3a', '#4a6a5a', '#c8b8a0', '#5a3a5a', '#2e3a4a', '#9a5a4a', '#6a7a8a', '#a08a6a'];
@@ -722,81 +752,130 @@ mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, 6.8 - GROUND / 2); s
 const stone = new THREE.Mesh(new THREE.PlaneGeometry(30, GROUND), new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, transparent: true, opacity: .84 }));
 stone.rotation.x = -Math.PI / 2; stone.position.set(0, .012, 6.8 - GROUND / 2); scene.add(stone);
 
-const umbMat = new THREE.MeshStandardMaterial({ roughness: .7, transparent: true, side: THREE.DoubleSide });
-// a little family walking in single file under one umbrella, which the mother holds
-const trio = new THREE.Group(); scene.add(trio);
-const trioFixed = new THREE.MeshStandardMaterial({ roughness: .8, vertexColors: true, transparent: true, side: THREE.DoubleSide }), trioMats = [trioFixed, umbMat];
-const trioM = [[0, 0, 1, '#7a3a3a'], [1.05, 2, .9, '#c8b8a0'], [2.1, 1, 1.04, '#3b4a6b']].map(([z, k, s, c]) => {
-  const cm = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(.9), map: figClothTex, roughness: .85, transparent: true, side: THREE.DoubleSide });
-  const g = new THREE.Group(); g.add(new THREE.Mesh(figKinds[k].cloth, cm), new THREE.Mesh(figKinds[k].fixed, trioFixed));
-  if (figKinds[k].glow) g.add(new THREE.Mesh(figKinds[k].glow, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, .72, .36), transparent: true })));
-  g.position.z = z; g.scale.setScalar(s); g.userData.r = (k ? .36 : .46) * s; trio.add(g); trioMats.push(cm); return g;
-});
-{
-  const umb = new THREE.Group();
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(.62, 24, 8, 0, Math.PI * 2, 0, Math.PI * .32), umbMat); dome.position.y = 1.55;
-  const ribs = new THREE.Mesh(new THREE.SphereGeometry(.625, 12, 1, 0, Math.PI * 2, Math.PI * .3, Math.PI * .02), umbMat); ribs.position.y = 1.55;
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.45, 5), umbMat); stick.position.y = 1.47;
-  umb.add(dome, ribs, stick); umb.position.set(.27, 0, -.02); trioM[0].add(umb);
-}
-trio.children.forEach(m => m.traverse(o => { if (o.material?.transparent && !trioMats.includes(o.material)) trioMats.push(o.material); }));
+const umbMat = new THREE.MeshStandardMaterial({ roughness: .7, side: THREE.DoubleSide });
 seed = 99;
 // passers-by along the sides: some stroll in single file along a lane, the rest stand and look about
 const crowdN = 34, crowdKinds = [0, 1, 0, 1, 2], kindCount = [0, 0, 0], crowdData = [], crowd = new THREE.Group(); scene.add(crowd);
+const mkPerson = (kind, sc, extra) => { const d = { kind, sc, x: 0, z: 0, y: 0, ry: 0, v: 0, ph: rnd() * 6, gp: rnd() * 6.28, lk: 0, fade: 1, slot: kindCount[kind]++, ...extra }; d.r = figKinds[kind].r * sc + .06; return d; };
 for (let i = 0; i < crowdN; i++) {
-  const d = { side: i % 2 ? 1 : -1, x: 0, z: 0, y: 0, ry: R(-3.14, 3.14), sc: R(.84, 1.06) * (rnd() < .12 ? .72 : 1), ph: rnd() * 6, tone: rnd(), v: 0, near: i < 4, kind: crowdKinds[i % 5] };
-  if (d.kind === 2) d.sc = Math.min(d.sc, .95) * .8;
-  d.r = (d.kind === 0 ? .46 : .36) * d.sc;
-  d.slot = kindCount[d.kind]++; crowdData.push(d);
+  const kind = crowdKinds[i % 5];
+  let sc = R(.86, 1.06) * (rnd() < .1 ? .8 : 1); if (kind === 2) sc = Math.min(sc, .95) * .8;
+  crowdData.push(mkPerson(kind, sc, { role: 'crowd', side: i % 2 ? 1 : -1, near: i < 4, tone: rnd() }));
 }
+// a little family walking in single file under one umbrella, which the mother holds
+const trioP = [[0, 0, 1, '#7a3a3a'], [1.05, 2, .9, '#c8b8a0'], [2.1, 1, 1.04, '#3b4a6b']].map(([off, k, s, c], i) => mkPerson(k, s, { role: 'trio', off, col: new THREE.Color(c).multiplyScalar(.9), hold: i === 0 }));
+const people = crowdData.concat(trioP);
 const crowdCloth = new THREE.MeshStandardMaterial({ roughness: .85, map: figClothTex, side: THREE.DoubleSide }), crowdFixed = new THREE.MeshStandardMaterial({ roughness: .8, vertexColors: true, side: THREE.DoubleSide });
 const crowdGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, .72, .36) });
+// one instanced mesh per body part per kind; limbs hold left + right (index 2*slot + side)
 const crowdMeshes = figKinds.map((K, k) => {
-  const n = kindCount[k], ms = [new THREE.InstancedMesh(K.cloth, crowdCloth, n), new THREE.InstancedMesh(K.fixed, crowdFixed, n)];
-  if (K.glow) ms.push(new THREE.InstancedMesh(K.glow, crowdGlow, n));
-  for (let j = 0; j < n; j++) ms[0].setColorAt(j, new THREE.Color(1, 1, 1));
-  ms.forEach(m => { m.frustumCulled = false; crowd.add(m); });
-  return ms;
+  const n = Math.max(1, kindCount[k]), mk = (geo, mat, c) => { const m = new THREE.InstancedMesh(geo, mat, c); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); crowd.add(m); return m; };
+  const M = { torsoC: mk(K.torsoC, crowdCloth, n), torsoF: mk(K.torsoF, crowdFixed, n), thigh: mk(K.thigh, crowdFixed, 2 * n), shin: mk(K.shin, crowdFixed, 2 * n), foot: mk(K.foot, crowdFixed, 2 * n),
+    upper: mk(K.upper, crowdCloth, 2 * n), fore: mk(K.fore, crowdCloth, 2 * n), hand: mk(K.hand, crowdFixed, 2 * n) };
+  if (K.prop) { M.prop = mk(K.prop, crowdFixed, n); M.glow = mk(K.glow, crowdGlow, n); }
+  const w = new THREE.Color(1, 1, 1); for (let j = 0; j < 2 * n; j++) { if (j < n) M.torsoC.setColorAt(j, w); M.upper.setColorAt(j, w); M.fore.setColorAt(j, w); }
+  return M;
 });
+function tint(d, c) {
+  const M = crowdMeshes[d.kind]; M.torsoC.setColorAt(d.slot, c);
+  for (const s of [0, 1]) { M.upper.setColorAt(d.slot * 2 + s, c); M.fore.setColorAt(d.slot * 2 + s, c); }
+  for (const m of [M.torsoC, M.upper, M.fore]) m.instanceColor.needsUpdate = true;
+}
+trioP.forEach(d => tint(d, d.col));
+// the umbrella follows the mother's right hand
+const umb = new THREE.Group(); scene.add(umb);
+{
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(.62, 24, 8, 0, Math.PI * 2, 0, Math.PI * .32), umbMat); dome.position.y = .55;
+  const ribs = new THREE.Mesh(new THREE.SphereGeometry(.625, 12, 1, 0, Math.PI * 2, Math.PI * .3, Math.PI * .02), umbMat); ribs.position.y = .55;
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.4, 5), umbMat); stick.position.y = .43;
+  umb.add(dome, ribs, stick);
+}
 // where everyone is this frame (x, z, radius), so the camera never walks through a person
 const bodies = [];
 const LANE = { z0: -LEN + 2, z1: 17 };
 const wrapZ = z => z < LANE.z0 ? z + (LANE.z1 - LANE.z0) : z > LANE.z1 ? z - (LANE.z1 - LANE.z0) : z;
 const laneFade = z => Math.min(1, (z - LANE.z0) / 1.5, (LANE.z1 - z) / 1.5);
-const E3 = new THREE.Euler(0, 0, 0, 'YXZ');
 function plazaY(P, z) { return z > 8.6 ? P.yP : z > 6.8 ? P.y + (P.yP - P.y) * (z - 6.8) / 1.8 : P.y; }
-function lookToWake(d, ry, x, z) {
-  if (d.lk > .001) { const to = Math.atan2(-(wake.x - x), -(wake.z - z)); let df = (to - ry) % 6.2832; if (df > Math.PI) df -= 6.2832; else if (df < -Math.PI) df += 6.2832; ry += df * d.lk; }
+function lookToWake(d, ry) {
+  if (d.lk > .001) { const to = Math.atan2(-(wake.x - d.x), -(wake.z - d.z)); let df = (to - ry) % 6.2832; if (df > Math.PI) df -= 6.2832; else if (df < -Math.PI) df += 6.2832; ry += df * d.lk; }
   return ry;
+}
+// ---- the pose: a tiny skeleton per person, rebuilt every frame ----
+const PM = { root: new THREE.Matrix4(), torso: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(), c: new THREE.Matrix4(), t: new THREE.Matrix4(), r: new THREE.Matrix4() };
+const PE = new THREE.Euler(0, 0, 0, 'YXZ'), PQ = new THREE.Quaternion(), PV = new V3(), PS = new V3();
+const hip = [0, 0], knee = [0, 0], shA = [0, 0], elA = [0, 0];
+// out = parent · T(x,y,z) · Rz(rz) · Rx(rx)
+const joint = (out, parent, x, y, z, rx, rz = 0) => { out.copy(parent).multiply(PM.t.makeTranslation(x, y, z)); if (rz) out.multiply(PM.r.makeRotationZ(rz)); if (rx) out.multiply(PM.r.makeRotationX(rx)); return out; };
+function posePerson(d, t, dt, speed, ry) {
+  const K = figKinds[d.kind], M = crowdMeshes[d.kind];
+  let twist = 0, roll = 0, sway = 0;
+  if (speed > 0) {
+    // walking: legs swing in turn, the knee folds as the leg comes through, the arms swing against the legs
+    d.gp += dt * 6.2832 * speed / (K.stride * d.sc);
+    const s = Math.sin(d.gp), c = Math.cos(d.gp);
+    for (let j = 0; j < 2; j++) {
+      const sg = j ? -1 : 1, sj = sg * s, cj = sg * c;
+      hip[j] = K.ampH * sj; knee[j] = .08 + .62 * Math.max(0, cj) ** 2;
+      shA[j] = -K.ampA * sj; elA[j] = .2 + .22 * Math.max(0, -sj);
+    }
+    twist = .05 * s; roll = .018 * s; sway = .014 * s;
+  } else {
+    // standing: weight shifts slowly from foot to foot, arms hang easy
+    const w = Math.sin(t * .55 + d.ph);
+    for (let j = 0; j < 2; j++) { hip[j] = .02 * (j ? -1 : 1) * w; knee[j] = .05 + (j ? .05 * Math.max(0, w) : .05 * Math.max(0, -w)); shA[j] = .03 + .015 * Math.sin(t * .7 + d.ph + j); elA[j] = .2; }
+    roll = .012 * w; sway = .015 * w;
+  }
+  if (K.holdR) { shA[1] = K.holdR.sh; elA[1] = K.holdR.el; }
+  if (d.hold) { shA[1] = .35; elA[1] = 1.25; }
+  // keep the lower foot on the ground: the body sinks by however much the legs are folded
+  const ext = j => K.th * Math.cos(hip[j]) + K.sh * Math.cos(hip[j] - knee[j]);
+  const drop = K.th + K.sh - Math.max(ext(0), ext(1));
+  const sc = d.sc * Math.max(.001, d.fade);
+  PE.set(0, ry, 0); PQ.setFromEuler(PE); PV.set(d.x, d.y, d.z); PS.setScalar(sc);
+  PM.root.compose(PV, PQ, PS).multiply(PM.t.makeTranslation(sway, -drop, 0));
+  // torso: a little twist against the hips, a little roll, and a lean back when looking up at the giant koi
+  PE.set(-.07 * d.lk, twist, roll); PQ.setFromEuler(PE);
+  PM.torso.copy(PM.root).multiply(PM.t.makeTranslation(0, K.hipY, 0)).multiply(PM.r.makeRotationFromQuaternion(PQ)).multiply(PM.t.makeTranslation(0, -K.hipY, 0));
+  M.torsoC.setMatrixAt(d.slot, PM.torso); M.torsoF.setMatrixAt(d.slot, PM.torso);
+  for (let j = 0; j < 2; j++) {
+    const sx = j ? 1 : -1, i = d.slot * 2 + j;
+    joint(PM.a, PM.root, sx * K.hx, K.hipY, 0, hip[j]); M.thigh.setMatrixAt(i, PM.a);
+    joint(PM.b, PM.a, 0, -K.th, 0, -knee[j]); M.shin.setMatrixAt(i, PM.b);
+    joint(PM.c, PM.b, 0, -K.sh, 0, knee[j] - hip[j]); M.foot.setMatrixAt(i, PM.c);          // foot stays level
+    joint(PM.a, PM.torso, sx * K.shoulder[0], K.shoulder[1], 0, shA[j], sx * K.roll); M.upper.setMatrixAt(i, PM.a);
+    joint(PM.b, PM.a, 0, -K.up, 0, elA[j]); M.fore.setMatrixAt(i, PM.b); M.hand.setMatrixAt(i, PM.b);
+    if (j === 1) {
+      if (M.prop) { M.prop.setMatrixAt(d.slot, PM.b); M.glow.setMatrixAt(d.slot, PM.b); }
+      if (d.hold) { PV.set(0, -K.fl - .02, 0).applyMatrix4(PM.b); umb.position.copy(PV); umb.rotation.set(0, ry, 0); umb.scale.setScalar(sc); }
+    }
+  }
 }
 function updatePeople(t, dt) {
   bodies.length = 0;
   const P = world?.th.walkway; if (!P) return;
   const T = world.trio;
-  // the family
-  if (T.mode === 'deck') { trio.position.z -= dt * .42; if (trio.position.z < -40) trio.position.z = 4.6; }
-  else if (T.mode === 'walk') { trio.position.z = wrapZ(trio.position.z + T.v * dt); trio.position.y = plazaY(P, trio.position.z + 1); }
-  const tz = trio.position.z;
-  const op = T.mode === 'stand' ? 1 : T.mode === 'deck' ? Math.min(THREE.MathUtils.clamp((4.6 - tz) / 1.2, 0, 1), THREE.MathUtils.clamp((tz + 40) / 10, 0, 1)) : THREE.MathUtils.clamp(laneFade(tz), 0, 1) * THREE.MathUtils.clamp(laneFade(tz + 2.1), 0, 1);
-  trioMats.forEach(m => m.opacity = op);
-  trioM.forEach((m, i) => {
-    if (T.mode === 'stand') { m.position.y = Math.sin(t * 1.2 + i) * .008; m.rotation.y = T.ry + Math.sin(t * .3 + i * 2) * .12; }
-    else { m.position.y = Math.abs(Math.sin(t * 3.4 + i * 1.7)) * .025; m.rotation.z = Math.sin(t * 1.7 + i) * .02; }
-    if (T.mode !== 'deck' && op > .05) bodies.push([trio.position.x + m.position.x, tz + m.position.z, m.userData.r]);
-  });
-  crowdData.forEach(d => {
-    let fade = 1;
-    if (d.v) { d.z = wrapZ(d.z + d.v * dt); fade = THREE.MathUtils.clamp(laneFade(d.z), 0, 1); }
-    const y = plazaY(P, d.z), step = d.v ? Math.abs(Math.sin(t * 3.6 + d.ph)) * .028 : Math.sin(t * 1.2 + d.ph) * .008;
+  if (T.mode === 'deck') { T.z -= dt * .42; if (T.z < -40) T.z = 4.6; }
+  else if (T.mode === 'walk') T.z = wrapZ(T.z + T.v * dt);
+  for (const d of people) {
+    let speed = 0, ry;
+    if (d.role === 'trio') {
+      d.x = T.x; d.z = T.mode === 'walk' ? wrapZ(T.z + d.off) : T.z + d.off;
+      d.fade = T.mode === 'deck' ? THREE.MathUtils.clamp(Math.min((4.6 - d.z) / 1.2, (d.z + 40) / 10), 0, 1) : T.mode === 'walk' ? THREE.MathUtils.clamp(laneFade(d.z), 0, 1) : 1;
+      d.y = T.mode === 'deck' ? P.trioY : plazaY(P, d.z);
+      speed = T.mode === 'stand' ? 0 : T.mode === 'deck' ? .42 : Math.abs(T.v);
+      ry = T.mode === 'stand' ? T.ry + Math.sin(t * .3 + d.off * 2) * .12 : 0;
+    } else {
+      d.fade = 1;
+      if (d.v) { d.z = wrapZ(d.z + d.v * dt); d.fade = THREE.MathUtils.clamp(laneFade(d.z), 0, 1); speed = Math.abs(d.v); }
+      d.y = plazaY(P, d.z);
+      ry = d.v ? (d.v < 0 ? 0 : Math.PI) : d.ry + Math.sin(t * .3 + d.ph) * .15;
+    }
     // when the giant koi swims by, the people standing nearby turn and lean back a little to watch it
-    const watch = !d.v && Math.abs(d.z - wake.z) < 18 ? 1 : 0; d.lk = (d.lk ?? 0) + (watch - (d.lk ?? 0)) * Math.min(1, dt * 1.2);
-    let ry = d.v ? (d.v < 0 ? 0 : Math.PI) + Math.sin(t * 1.8 + d.ph) * .03 : d.ry + Math.sin(t * .3 + d.ph) * .15;
-    ry = lookToWake(d, ry, d.x, d.z);
-    E3.set(-.06 * d.lk, ry, 0); Q.setFromEuler(E3);
-    V.set(d.x, y + step, d.z); S.setScalar(d.sc * Math.max(.001, fade)); M4.compose(V, Q, S); crowdMeshes[d.kind].forEach(m => m.setMatrixAt(d.slot, M4));
-    if (fade > .3) bodies.push([d.x, d.z, d.r]);
-  });
-  crowdMeshes.flat().forEach(m => m.instanceMatrix.needsUpdate = true);
+    const watch = !speed && Math.abs(d.z - wake.z) < 18 ? 1 : 0; d.lk += (watch - d.lk) * Math.min(1, dt * 1.2);
+    posePerson(d, t, dt, speed, lookToWake(d, ry));
+    if (d.fade > .3 && !(d.role === 'trio' && T.mode === 'deck')) bodies.push([d.x, d.z, d.r]);
+  }
+  for (const M of crowdMeshes) for (const k in M) M[k].instanceMatrix.needsUpdate = true;
 }
 // the little boat you ride through the canal world
 const boat = new THREE.Group(); boat.visible = false; scene.add(boat);
@@ -1369,8 +1448,8 @@ function buildWorld(i) {
   stone.material.map?.dispose(); stone.material.map = floorTex(th); stone.material.opacity = th.floor.op; stone.material.roughness = th.floor.rough ?? .5; stone.material.needsUpdate = true;
   if (th.floor.type === 'water') B.ticks.push(t => { stone.material.map.offset.y = (t * .012) % 1; });
   // people: nobody in the middle of the road, nobody inside a post, lamp, lantern, tree, bridge or another person
-  const P = th.walkway; crowd.visible = trio.visible = !!P;
-  const T = B.trio = { mode: 'stand', v: 0, ry: 0 };
+  const P = th.walkway; crowd.visible = umb.visible = !!P;
+  const T = B.trio = { mode: 'stand', v: 0, ry: 0, x: 0, z: 0 };
   if (P) {
     const placed = [];
     const clear = (x, z, r) => !B.zBlock.some(([a, b]) => z > a - r && z < b + r) && B.obst.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + r) ** 2) && placed.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + r + .2) ** 2);
@@ -1383,32 +1462,30 @@ function buildWorld(i) {
     const walkers = { '-1': [], '1': [] };
     crowdData.forEach((d, k) => {
       d.v = 0;
-      crowdMeshes[d.kind][0].setColorAt(d.slot, new THREE.Color(ROBES[Math.floor(d.tone * 997) % ROBES.length]).multiplyScalar(.62 + d.tone * .3));
+      tint(d, new THREE.Color(ROBES[Math.floor(d.tone * 997) % ROBES.length]).multiplyScalar(.62 + d.tone * .3));
       if (P.walk && !d.near && k % 3 === 1) { walkers[d.side].push(d); return; }
       const p = d.near ? spot(d.side, d.r, R(9.5, 12.5), 9.2, 13) : spot(d.side, d.r, R(Z0, Z1));
       if (!p) { d.x = 0; d.z = 1e4; return; }   // no room: stays out of sight
       d.x = p.x; d.z = p.z; d.ry = face(d.side) + R(-1.1, 1.1); placed.push({ x: d.x, z: d.z, r: d.r });
     });
-    crowdMeshes.forEach(ms => ms[0].instanceColor.needsUpdate = true);
     if (P.trioDeck) {
-      T.mode = 'deck'; trio.position.set(P.trioX, P.trioY, 4.6);
+      T.mode = 'deck'; T.x = P.trioX; T.z = 4.6;
     } else if (P.walk) {
       // single file along each side lane, all at the same pace, so nobody ever catches up with anybody
       T.mode = 'walk'; T.v = -.55;
       for (const side of [-1, 1]) {
         const list = walkers[side], n = list.length + (side < 0 ? 1 : 0), gap = (LANE.z1 - LANE.z0) / Math.max(1, n), z0 = R(0, gap);
         list.forEach((d, j) => { d.x = side * P.walk + R(-.08, .08); d.v = side < 0 ? -.55 : .55; d.z = wrapZ(LANE.z0 + z0 + (j + (side < 0 ? 1 : 0)) * gap); });
-        if (side < 0) trio.position.set(-P.walk, P.y, wrapZ(LANE.z0 + z0));
+        if (side < 0) { T.x = -P.walk; T.z = wrapZ(LANE.z0 + z0); }
       }
     } else {
       // the family stands together somewhere along one side
       const side = P.trioX < 0 ? -1 : 1, x = side * (P.stand[0] + P.stand[1]) / 2;
       let z = R(-24, -4);
-      for (let n = 0; n < 160 && !trioM.every(m => clear(x, z + m.position.z, m.userData.r)); n++) { z -= .45; if (z < Z0) z = Z1 - 2.2; }
-      trio.position.set(x, P.y, z); T.ry = face(side);
-      trioM.forEach(m => placed.push({ x, z: z + m.position.z, r: m.userData.r }));
+      for (let n = 0; n < 160 && !trioP.every(m => clear(x, z + m.off, m.r)); n++) { z -= .45; if (z < Z0) z = Z1 - 2.2; }
+      T.x = x; T.z = z; T.ry = face(side);
+      trioP.forEach(m => placed.push({ x, z: z + m.off, r: m.r }));
     }
-    trio.position.y = T.mode === 'deck' ? P.trioY : plazaY(P, trio.position.z);
   }
   umbMat.color.set(th.umb);
   boat.visible = th.ride === 'boat';
@@ -1572,7 +1649,7 @@ function frame() {
   if (++frames === 3) document.getElementById('veil').classList.add('off');
   requestAnimationFrame(frame);
 }
-window.__scene = { get world() { return world; }, me, goTo, WORLDS, crowdData, trio, bodies };
+window.__scene = { get world() { return world; }, me, goTo, WORLDS, crowdData, trioP, people, bodies, umb };
 frame();
 </script>
 </body>
