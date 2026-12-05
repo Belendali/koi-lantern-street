@@ -69,6 +69,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // ================= the five worlds =================
 const LEN = 85; // length of each street; the gate to the next world stands at z = -LEN
@@ -79,7 +81,7 @@ const WORLDS = [
     wood: [0x4e2614, 0x1c0803], slab: 0x66321a, dark: 0x24110a, tile: 0x1e1210,
     win: [1.15, .82, .55], wp: { lit: ['#ffd99a', '#c4621f'], shop: ['#ffc070', '#8a3410'], dim: '#3c1c0c', line: '#2a1208', frame: '#1a0b05', cloth: '#8c1a10' },
     banner: [0xa8281a, 0x4a0a04], stoneHue: 22, mirror: 0x8c7462, dust: 0xffb060, umb: 0x3a1d12, people: 0x120907,
-    floor: { type: 'plank', tile: 3.6, op: .95, refl: .2, rough: .92 }, walkway: { walk: 2.9, stand: [3.85, 4.25], y: 0, yP: -.75, trioX: -1 }, fly: { x: 3.8, lo: 13, hi: 19.5, zMax: 4 }, grain: true, story: 'giantKoi',
+    floor: { type: 'plank', tile: 3.6, op: .95, refl: .2, rough: .92 }, walkway: { walk: 2.9, stand: [3.85, 4.25], y: 0, yP: -.75, trioX: -1 }, fly: { x: 3.8, lo: 13, hi: 19.5, zMax: 4 }, grain: true, story: 'giantKoi', props: true,
     sign: { cloth: true, words: ['鱼灯', '茶馆', '糖水', '夜市', '福满', '灯会', '平安', '喜乐', '面馆', '春风', '好运', '锦鲤', '花灯', '汤圆', '小吃', '团圆'], bgs: ['#8c1810', '#1c100b', '#a62c14', '#2b140c'], inks: ['#ffe3a3', '#f2c46a', '#ffe3a3', '#f2c46a'], border: '#d9a44e' },
     lan: { g: ['#5a2c12', '#d9a065', '#fff4de'], rib: 'rgba(90,40,14,.22)', motif: 'koi', paper: true, types: [[0, .75], [1, .25]],
       cols: { cream: [1.5, 1.04, .5], gold: [1.7, .86, .28], amber: [1.62, .58, .18], red: [1.55, .3, .12] }, pick: ['cream', 'cream', 'gold', 'amber', 'red'], trim: [0x6a1e10, 0x2a0800] } },
@@ -1258,6 +1260,41 @@ function separateFlyers(dt) {
   }
 }
 
+// ================= props: real models found for each street =================
+// loaded once (meshopt-compressed glb), then cloned wherever a street asks for one; until a file arrives
+// its spots wait as empty groups and fill in as soon as it does
+const PROP = {
+  palace: { file: 'palace_lantern', size: .95, fit: 'y', glow: .9 },    // six-sided palace lantern, hung from a bracket on a post
+  fan: { file: 'newyear', size: .72, fit: 'x', glow: .3 },              // red folding fan on the face of a post
+  cart: { file: 'pretzel_cart', size: 1.7, fit: 'max', glow: .22 },     // snack cart under the eaves
+  bunny: { file: 'bunny_cart', size: .78, fit: 'max', glow: .45 },      // rabbit lantern on wheels
+  bundle: { file: 'norigae', size: .52, fit: 'max', glow: .1 },        // a cloth-wrapped bundle with a tassel
+};
+const gltfLoader = new GLTFLoader(); gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+const propSrc = {}, propWait = {};
+function loadProp(name) {
+  if (propSrc[name] || propWait[name]) return;
+  propWait[name] = [];
+  const P = PROP[name];
+  gltfLoader.load(`models/${P.file}.glb?v=1`, g => {
+    const o = g.scene;
+    // night-street materials: matte, a little lit from within so they read in lantern light
+    o.traverse(m => { if (m.isMesh) { const mt = m.material; mt.metalness = 0; mt.roughness = Math.max(.7, mt.roughness ?? 1); mt.metalnessMap = null; if (mt.map) { mt.emissive = new THREE.Color(1, .92, .82); mt.emissiveMap = mt.map; mt.emissiveIntensity = P.glow; } mt.userData.keep = true; m.geometry.userData.keep = true; for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (mt[k]) mt[k].userData.keep = true; m.castShadow = m.receiveShadow = false; } });
+    // scale to its real size, standing on y = 0 (or hanging from y = 0 for lanterns), centred
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new V3()), c = b.getCenter(new V3());
+    const k = P.size / (P.fit === 'y' ? sz.y : P.fit === 'x' ? sz.x : Math.max(sz.x, sz.y, sz.z));
+    const wrap = new THREE.Group(); o.position.set(-c.x, name === 'palace' ? -b.max.y : -b.min.y, -c.z); o.scale.setScalar(1); wrap.add(o); wrap.scale.setScalar(k);
+    propSrc[name] = wrap;
+    for (const host of propWait[name]) if (host.parent) host.add(wrap.clone());
+    delete propWait[name];
+  });
+}
+function placeProp(name, x, y, z, ry = 0, rz = 0) {
+  const host = new THREE.Group(); host.position.set(x, y, z); host.rotation.set(0, ry, rz, 'YXZ'); host.userData.prop = name; B.group.add(host);
+  if (propSrc[name]) host.add(propSrc[name].clone()); else { loadProp(name); (propWait[name] ??= []).push(host); }
+  return host;
+}
+
 function buildWorld(i) {
   const th = WORLDS[i], nx = WORLDS[(i + 1) % WORLDS.length], A = th.arch;
   wake.set(0, 0, 1e9); fishLight.intensity = 0;
@@ -1352,6 +1389,17 @@ function buildWorld(i) {
     if (z > -LEN + 4) {
       if (rnd() < (o.signs ?? .7)) { const h = R(2.2, 3.2), y = R(4.2, Math.max(4.4, H - h / 2 - .5)); facing('sign', .72, h, s * (Wx - 1.9), y, z - .05, signRect(Math.floor(rnd() * 16))); solid(s * (Wx - 1.9) - .48, s * (Wx - 1.9) + .48, y - h / 2, y + h / 2 + .1, z - .12, z + .02); if (th.sign.cloth) box('dark', .9, .05, .05, s * (Wx - 1.9), y + h / 2 + .02, z - .05); }
       if (rnd() < .4) { const h = R(2, 3), y = R(5, Math.max(5.2, H - 2)); facing('banner', .75, h, s * (Wx - 2.3), y, zc, null); solid(s * (Wx - 2.3) - .48, s * (Wx - 2.3) + .48, y - h / 2, y + h / 2 + .1, zc - .07, zc + .07); if (th.sign.cloth) box('dark', .92, .05, .05, s * (Wx - 2.3), y + h / 2 + .02, zc); }
+    }
+    if (th.props && z < 6 && z - bw > -LEN + 4) {
+      const px = s * (Wx - 1.45), hit = (x0, x1, y0, y1, z0, z1) => B.solid.some(b => b[0] < x1 && b[1] > x0 && b[2] < y1 && b[3] > y0 && b[4] < z1 && b[5] > z0);
+      // on the street face of the posts: a palace lantern on a little bracket, or a red fan
+      const r1 = rnd();
+      if (r1 < .5) { const lx = px - s * .5; if (!hit(lx - .4, lx + .4, 1.9, 3.1, z - .6, z + .2)) { box('dark', .52, .06, .06, px - s * .26, 3.02, z - .2); box('dark', .03, .14, .03, lx, 2.95, z - .2); placeProp('palace', lx, 2.9, z - .2, rnd() * 6.28); } }
+      else if (r1 < .8 && !hit(px - s * .3 - .3, px - s * .3 + .3, 1.8, 2.7, z - .6, z + .2)) placeProp('fan', px - s * .26, 2.25, z - .2, -s * Math.PI / 2, R(-.25, .25));
+      // under the eaves, in front of the shop: a snack cart, a rabbit lantern on wheels, a bundle
+      const r2 = rnd(), gx = s * (Wx - .75);
+      if (bw > 5 && r2 < .38) { placeProp('cart', gx, 0, zc, (rnd() < .5 ? 1 : -1) * Math.PI / 2 + R(-.1, .1)); ob(gx, zc, 1.0); if (rnd() < .6) { const bz = zc + (rnd() < .5 ? 1 : -1) * 1.25; placeProp('bundle', gx + s * .15, 0, bz, R(0, 6.28)); ob(gx + s * .15, bz, .35); } }
+      else if (r2 < .66) { const bz = zc + R(-.8, .8); placeProp('bunny', gx - s * .1, 0, bz, -s * Math.PI / 2 + R(-.5, .5)); ob(gx - s * .1, bz, .5); }
     }
   };
   const row = (s, Wx, o) => { let z = 14; while (z > -LEN - 12) { const bw = R(4.6, 7.5); building(s, Wx, z, bw, o); z -= bw; } };
@@ -2155,7 +2203,7 @@ function frame() {
   if (++frames === 3) document.getElementById('veil').classList.add('off');
   requestAnimationFrame(frame);
 }
-window.__scene = { get world() { return world; }, me, goTo, WORLDS, crowdData, trioP, people, bodies, umb, COL, DONE, showPoem, showLine };
+window.__scene = { get world() { return world; }, me, goTo, WORLDS, crowdData, trioP, people, bodies, umb, COL, DONE, showPoem, showLine, get props() { const a = []; world.group.traverse(o => o.userData.prop && a.push(o)); return a; } };
 renderBag();
 frame();
 </script>
