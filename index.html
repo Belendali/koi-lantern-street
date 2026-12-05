@@ -1649,7 +1649,8 @@ function buildWorld(i) {
   mirror.material.uniforms.uDist.value = th.floor.dist ?? .0012; mirror.material.uniforms.uStr.value = th.floor.refl ?? .6;
   stone.material.map?.dispose(); stone.material.map = floorTex(th); stone.material.opacity = th.floor.op; stone.material.roughness = th.floor.rough ?? .5; stone.material.needsUpdate = true;
   if (th.floor.type === 'water') B.ticks.push(t => { stone.material.map.offset.y = (t * .012) % 1; });
-  // people: nobody in the middle of the road, nobody inside a post, lamp, lantern, tree, bridge or another person
+  placeItems(th);
+  // people: nobody in the middle of the road, nobody inside a post, lamp, lantern, tree, bridge, order item or another person
   const P = th.walkway; crowd.visible = umb.visible = !!P;
   const T = B.trio = { mode: 'stand', v: 0, ry: 0, x: 0, z: 0 };
   if (P) {
@@ -1689,7 +1690,6 @@ function buildWorld(i) {
       trioP.forEach(m => placed.push({ x, z: z + m.off, r: m.r }));
     }
   }
-  placeItems(th);
   umbMat.color.set(th.umb);
   boat.visible = th.ride === 'boat';
   document.documentElement.style.setProperty('--c', hex(th.glowC));
@@ -2188,29 +2188,40 @@ function placeItems(th) {
 }
 // one thing on the order, found where it really is: the bunny lantern on the ground, the fan on its post,
 // a stick of candied haws from the straw post by a snack cart, a little fish lantern hung on a bracket
+// out from the shopfronts toward the middle of the street, in the standing band (people keep clear of them)
+const ORDER_X = 3.95;
+const tallPoleGeo = keep(new THREE.CylinderGeometry(.024, .03, 2.75, 8).translate(0, 1.375, 0));
+const poleArmGeo = keep(new THREE.CylinderGeometry(.018, .018, .62, 6).rotateZ(Math.PI / 2));
+const footGeo = keep(new THREE.CylinderGeometry(.16, .2, .07, 12).translate(0, .035, 0));
 function koiOrderItem(k, z0, used, taken) {
   const kind = KOI_SET[k], at = KOI_AT[kind];
   const sp = B.spots.filter(o => o.name === at && !used.has(o)).sort((a, b) => Math.abs(a.z - z0) - Math.abs(b.z - z0))[0];
   if (!sp) return; used.add(sp);
+  const s = sp.s, x = s * ORDER_X, z = sp.z, face = -s * Math.PI / 2;
+  B.obst.push({ x, z, r: .45 });
+  const stand = (h) => { const g = new THREE.Group(); g.add(new THREE.Mesh(h ? tallPoleGeo : poleGeo, stickMat), new THREE.Mesh(footGeo, stickMat)); g.position.set(x, 0, z); B.group.add(g); return g; };
   const it = { k, key: 'koi', kind, state: 0, prop: true, ph: R(0, 6.28) };
-  if (kind === 'bunny' || kind === 'fan') {
+  if (kind === 'bunny') {
     if (taken) return;
-    sp.host = sp.place(); // the one and only bunny lantern / fan in the street
-    it.g = sp.host; it.center = sp.host.position.clone().add(new V3(0, kind === 'bunny' ? .34 : .3, 0));
+    it.g = placeProp('bunny', x, 0, z, face + R(-.4, .4)); it.center = new V3(x, .34, z);
+  } else if (kind === 'fan') {
+    // the fan sits open on a little bamboo stand by the post it came from
+    stand(false); if (taken) return;
+    it.g = placeProp('fan', x, 1.24, z, face, R(-.2, .2)); it.center = new V3(x, 1.55, z);
   } else if (kind === 'haw') {
-    const bz = sp.z + (sp.z > -LEN + 8 ? -1.2 : 1.2), bx = sp.x - sp.s * .95, hb = hawBundle(7);
-    hb.g.position.set(bx, 0, bz); hb.g.rotation.y = rnd() * 6.28; B.group.add(hb.g); B.obst.push({ x: bx, z: bz, r: .3 });
+    const hb = hawBundle(7); hb.g.position.set(x, 0, z); hb.g.rotation.y = rnd() * 6.28; B.group.add(hb.g);
     hb.g.updateWorldMatrix(true, true);
     if (taken) { hb.sticks[0].parent.remove(hb.sticks[0]); return; }
-    // the stick leaning most toward the street is the one you take
-    let best = hb.sticks[0], bd = -1e9; for (const st of hb.sticks) { st.getWorldPosition(V); const d = -sp.s * V.x; if (d > bd) { bd = d; best = st; } }
+    // the stick leaning most toward the middle of the street is the one you take
+    let best = hb.sticks[0], bd = -1e9; for (const st of hb.sticks) { st.getWorldPosition(V); const d = -s * V.x; if (d > bd) { bd = d; best = st; } }
     it.g = best; it.center = best.getWorldPosition(new V3());
   } else {
+    // a bamboo lantern pole with one arm reaching toward the street; the little fish lantern hangs from it
+    const pole = stand(true), arm = new THREE.Mesh(poleArmGeo, stickMat); arm.position.set(-s * .29, 2.68, 0); pole.add(arm);
     if (taken) return;
-    sp.host.visible = false; // the palace lantern on this bracket makes way for a little fish lantern
-    const hang = new THREE.Group(), cord = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .3, 4).translate(0, -.15, 0), stickMat), f = fishLantern();
-    f.position.y = -.48; f.rotation.y = Math.PI / 2; hang.add(cord, f); hang.position.set(sp.x, 2.9, sp.z); B.group.add(hang);
-    it.g = hang; it.sway = true; it.tick = f.userData.tick; it.center = new V3(sp.x, 2.42, sp.z);
+    const hx = x - s * .56, hang = new THREE.Group(), cord = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .3, 4).translate(0, -.15, 0), stickMat), f = fishLantern();
+    f.position.y = -.5; f.rotation.y = Math.PI / 2; hang.add(cord, f); hang.position.set(hx, 2.68, z); B.group.add(hang);
+    it.g = hang; it.sway = true; it.tick = f.userData.tick; it.center = new V3(hx, 2.18, z);
   }
   it.tap = makeTapDot(); it.tap.position.copy(it.center); B.group.add(it.tap);
   B.items.push(it);
