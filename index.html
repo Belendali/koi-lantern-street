@@ -88,7 +88,7 @@ const WORLDS = [
     wood: [0x4e2614, 0x1c0803], slab: 0x66321a, dark: 0x24110a, tile: 0x1e1210,
     win: [1.15, .82, .55], wp: { lit: ['#ffd99a', '#c4621f'], shop: ['#ffc070', '#8a3410'], dim: '#3c1c0c', line: '#2a1208', frame: '#1a0b05', cloth: '#8c1a10' },
     banner: [0xa8281a, 0x4a0a04], stoneHue: 22, mirror: 0x8c7462, dust: 0xffb060, umb: 0x3a1d12, people: 0x120907,
-    floor: { type: 'plank', tile: 3.6, op: .95, refl: .2, rough: .92 }, walkway: { walk: 2.9, stand: [3.85, 4.25], y: 0, yP: -.75, trioX: -1 }, fly: { x: 3.8, lo: 13, hi: 19.5, zMax: 4 }, grain: true, story: 'giantKoi', props: true,
+    floor: { type: 'plank', tile: 3.6, op: .95, refl: .2, rough: .92 }, walkway: { walk: 2.9, stand: [3.85, 4.25], y: 0, yP: -.75, trioX: -1 }, fly: { x: 3.8, lo: 13, hi: 19.5, zMax: 4 }, grain: true, story: 'giantKoi', props: true, lanKeep: .45,
     sign: { cloth: true, words: ['鱼灯', '茶馆', '糖水', '夜市', '福满', '灯会', '平安', '喜乐', '面馆', '春风', '好运', '锦鲤', '花灯', '汤圆', '小吃', '团圆'], bgs: ['#8c1810', '#1c100b', '#a62c14', '#2b140c'], inks: ['#ffe3a3', '#f2c46a', '#ffe3a3', '#f2c46a'], border: '#d9a44e' },
     lan: { g: ['#5a2c12', '#d9a065', '#fff4de'], rib: 'rgba(90,40,14,.22)', motif: 'koi', paper: true, types: [[0, .75], [1, .25]],
       cols: { cream: [1.5, 1.04, .5], gold: [1.7, .86, .28], amber: [1.62, .58, .18], red: [1.55, .3, .12] }, pick: ['cream', 'cream', 'gold', 'amber', 'red'], trim: [0x6a1e10, 0x2a0800] } },
@@ -1356,7 +1356,10 @@ function buildWorld(i) {
 
   const lan = [];
   const pickType = () => { let r = rnd(); for (const [t, w] of th.lan.types) if ((r -= w) <= 0) return t; return th.lan.types[0][0]; };
+  // lanKeep thins a street's lanterns; decided by position, so the rest of the seeded layout stays as it was
+  const lanHash = p => { const h = Math.sin(p.x * 12.9898 + p.y * 78.233 + p.z * 37.719) * 43758.5453; return h - Math.floor(h); };
   const addLantern = (p, s, amp, force) => {
+    if (force === undefined && th.lanKeep && lanHash(p) > th.lanKeep) return;
     const type = force ?? pickType(), tc = th.lan.typeCols?.[type];
     lan.push({ p, s, type, col: new THREE.Color(...th.lan.cols[tc ? pick(tc) : pick(th.lan.pick)]), ph: rnd() * 6.28, f: R(.5, 1), amp: amp ?? R(.03, .08) });
   };
