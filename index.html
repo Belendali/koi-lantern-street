@@ -36,6 +36,10 @@ canvas:active{cursor:grabbing}
 #bag .streets b{width:5px;height:5px;border-radius:50%;background:rgba(255,230,200,.22)}
 #bag .streets b.on{background:#ffd48a;box-shadow:0 0 6px #ffb060}
 #bag .streets b.here{outline:1px solid rgba(255,230,200,.45);outline-offset:2px}
+#hint{position:fixed;left:50%;translate:-50% 0;top:84px;white-space:nowrap;padding:5px 15px;border-radius:99px;background:rgba(24,10,6,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:rgba(255,236,210,.85);font:400 14px/1.4 Georgia,"Times New Roman",serif;font-style:italic;letter-spacing:.06em;text-shadow:0 0 10px rgba(255,140,60,.5),0 1px 2px rgba(0,0,0,.6);opacity:0;pointer-events:none}
+#veil.off~#hint{animation:hint 8s 1.6s ease both}
+#hint.gone{animation:none!important;opacity:0;transition:opacity .8s ease}
+@keyframes hint{0%{opacity:0;transform:translateY(4px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}
 #line{position:fixed;left:0;right:0;top:30%;text-align:center;color:#fff6e4;font:44px/1.3 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 22px var(--c,#ff9040),0 0 3px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity 1.6s ease,transform 1.6s ease;pointer-events:none}
 #line.on{opacity:1;transform:none}
 @media (max-width:600px){#line{font-size:32px}}
@@ -58,6 +62,7 @@ canvas:active{cursor:grabbing}
 <div id="title"></div>
 <div id="joy"><i></i></div>
 <div id="bag"></div>
+<div id="hint">Collect the five glowing treasures</div>
 <div id="line"></div>
 <div id="poem"></div>
 <button id="snd" aria-label="声音"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
@@ -2141,6 +2146,7 @@ function renderBag() {
   let h = '<div class="slots">'; for (let k = 0; k < ITEM_N; k++) h += `<i class="${got.has(k) ? 'got' : ''}" style="${got.has(k) ? `background-image:url(${ICONS[key]})` : ''}"></i>`;
   h += '</div><div class="streets">'; for (const w of WORLDS) if (POEM_LINE[w.key]) h += `<b class="${DONE[w.key] ? 'on' : ''}${w.key === key ? ' here' : ''}"></b>`;
   bagEl.innerHTML = h + '</div>';
+  if (Object.values(COL).some(s => s.size)) document.getElementById('hint').classList.add('gone');
 }
 function showLine(txt) { lineEl.textContent = txt; lineEl.classList.add('on'); clearTimeout(showLine.t); showLine.t = setTimeout(() => lineEl.classList.remove('on'), 4200); }
 function showPoem() {
