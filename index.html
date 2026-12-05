@@ -26,7 +26,27 @@ canvas:active{cursor:grabbing}
 #snd{position:fixed;left:16px;top:16px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,230,200,.28);background:rgba(20,10,6,.28);color:rgba(255,236,210,.72);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #snd:hover{color:#ffecd2;border-color:rgba(255,230,200,.5)}
 #snd .x{display:none}#snd.off .x{display:inline}#snd.off .w{display:none}
-@media (prefers-reduced-motion:reduce){#veil,#pass,#title{transition:none}}
+#bag{position:fixed;left:50%;top:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;opacity:0;transition:opacity 1.8s ease}
+#veil.off~#bag{opacity:1}
+#bag .slots{display:flex;gap:8px}
+#bag .slots i{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,230,200,.3);background:rgba(20,10,6,.25) center/22px no-repeat;transition:all .5s ease}
+#bag .slots i.got{border-color:rgba(255,214,150,.7);background-color:rgba(255,150,60,.22);box-shadow:0 0 12px rgba(255,170,90,.45);animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+#bag .streets{display:flex;gap:6px}
+#bag .streets b{width:5px;height:5px;border-radius:50%;background:rgba(255,230,200,.22)}
+#bag .streets b.on{background:#ffd48a;box-shadow:0 0 6px #ffb060}
+#bag .streets b.here{outline:1px solid rgba(255,230,200,.45);outline-offset:2px}
+#line{position:fixed;left:0;right:0;top:30%;text-align:center;color:#fff6e4;font:44px/1.3 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 22px var(--c,#ff9040),0 0 3px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity 1.6s ease,transform 1.6s ease;pointer-events:none}
+#line.on{opacity:1;transform:none}
+@media (max-width:600px){#line{font-size:32px}}
+#poem{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,rgba(30,14,6,.78),rgba(10,4,2,.92));opacity:0;pointer-events:none;transition:opacity 2.4s ease}
+#poem.on{opacity:1;pointer-events:auto;cursor:pointer}
+#poem .scroll{writing-mode:vertical-rl;max-height:84vh;padding:4vh 3vw;color:rgba(255,236,206,.62);font:min(30px,3.7vw)/1.9 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.18em}
+#poem p{margin:0 .1em}
+#poem .ttl{color:#ffe2b0;font-size:1.2em;margin-left:.5em}
+#poem .by{font-size:.72em;text-align:end;margin-right:.6em;color:rgba(255,230,200,.5)}
+#poem em{font-style:normal;color:#ffdc9a;text-shadow:0 0 14px rgba(255,160,70,.8)}
+@media (prefers-reduced-motion:reduce){#veil,#pass,#title,#line,#poem{transition:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap">
@@ -37,6 +57,9 @@ canvas:active{cursor:grabbing}
 <div id="pass"></div>
 <div id="title"></div>
 <div id="joy"><i></i></div>
+<div id="bag"></div>
+<div id="line"></div>
+<div id="poem"></div>
 <button id="snd" aria-label="声音"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <script type="module">
 import * as THREE from 'three';
@@ -1606,12 +1629,14 @@ function buildWorld(i) {
       trioP.forEach(m => placed.push({ x, z: z + m.off, r: m.r }));
     }
   }
+  placeItems(th);
   umbMat.color.set(th.umb);
   boat.visible = th.ride === 'boat';
   document.documentElement.style.setProperty('--c', hex(th.glowC));
 
   world = { ...B, lan, lanMeshes, trim };
   B = null;
+  if (typeof renderBag === 'function' && bagEl) renderBag();
 }
 function disposeWorld() {
   scene.remove(world.group);
@@ -1952,6 +1977,164 @@ sndBtn.addEventListener('click', e => { e.stopPropagation(); sndToggle(); });
 window.__snd = SND; SND.dbg = { footstep, paddle, sndStory, sndWhoosh };
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { if (SND.on) sndInit(); }, { capture: true, passive: true });
 
+// ================= the game: things to pick up along each street =================
+// every street hides five little things from 《青玉案·元夕》; walk up to one to pick it up.
+// five in a street brings its line of the poem; all five streets bring the whole poem.
+const POEM_LINE = { koi: '一夜鱼龙舞', jelly: '玉壶光转', butterfly: '蛾儿雪柳黄金缕', lotus: '笑语盈盈暗香去', crane: '凤箫声动' };
+const ITEM_N = 5, COL = {}, DONE = {};
+const ITEM_GLOW = { koi: 0xff9a50, jelly: 0x7fe6c4, butterfly: 0xffd47a, lotus: 0xff90a8, crane: 0xd8f08a };
+// small hand-made canvas textures for the pickups
+const jadeTex = keep((() => { const [c, x] = cnv(128, 256); const g = x.createLinearGradient(0, 0, 128, 0); ['#5fb894', '#a8f0d2', '#e2fff2', '#a8f0d2', '#5fb894'].forEach((s, i) => g.addColorStop(i / 4, s)); x.fillStyle = g; x.fillRect(0, 0, 128, 256);
+  x.strokeStyle = 'rgba(30,110,80,.45)'; x.lineWidth = 2; for (const y of [70, 76, 190]) { x.beginPath(); x.moveTo(0, y); x.lineTo(128, y); x.stroke(); }
+  x.lineWidth = 1.4; for (let i = 0; i < 4; i++) { const cx = 16 + i * 32; x.beginPath(); x.arc(cx, 130, 10, 0, 6.283); x.stroke(); x.beginPath(); x.moveTo(cx - 10, 130); x.quadraticCurveTo(cx, 116, cx + 10, 130); x.stroke(); }
+  for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(255,255,255,${nr(.05, .14)})`; x.beginPath(); x.ellipse(nr(0, 128), nr(0, 256), nr(4, 18), nr(8, 30), nr(0, 3), 0, 6.283); x.fill(); }
+  return tex(c); })());
+const silkTex = keep((() => { const [c, x] = cnv(128, 256); x.fillStyle = '#c42a3a'; x.fillRect(0, 0, 128, 256);
+  for (let y = 0; y < 256; y += 2) { x.fillStyle = `rgba(255,255,255,${y % 4 ? .03 : .06})`; x.fillRect(0, y, 128, 1); }
+  x.strokeStyle = 'rgba(255,214,120,.85)'; x.lineWidth = 1.6;
+  for (let i = 0; i < 2; i++) { const cx = 32 + i * 64, cy = 150; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; x.beginPath(); x.ellipse(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9, 8, 4, a, 0, 6.283); x.stroke(); } x.beginPath(); x.arc(cx, cy, 3.5, 0, 6.283); x.stroke(); }
+  x.fillStyle = 'rgba(255,214,120,.8)'; x.fillRect(0, 40, 128, 3); x.fillRect(0, 228, 128, 3);
+  return tex(c); })());
+const fluteTex = keep((() => { const [c, x] = cnv(64, 512); const g = x.createLinearGradient(0, 0, 64, 0); ['#7a8a3a', '#d8d890', '#f4ecb8', '#c8c078', '#6a7a30'].forEach((s, i) => g.addColorStop(i / 4, s)); x.fillStyle = g; x.fillRect(0, 0, 64, 512);
+  for (const y of [40, 200, 360, 480]) { x.fillStyle = 'rgba(80,70,20,.55)'; x.fillRect(0, y, 64, 5); x.fillStyle = 'rgba(255,250,210,.4)'; x.fillRect(0, y + 5, 64, 2); }
+  x.fillStyle = 'rgba(30,20,8,.9)'; for (const y of [250, 290, 330, 410, 445]) { x.beginPath(); x.ellipse(32, y, 5, 7, 0, 0, 6.283); x.fill(); }
+  x.strokeStyle = 'rgba(70,60,20,.18)'; x.lineWidth = 1; for (let i = 0; i < 14; i++) { const px = nr(0, 64); x.beginPath(); x.moveTo(px, 0); x.lineTo(px + nr(-2, 2), 512); x.stroke(); }
+  return tex(c); })());
+const goldWingTex = keep((() => { const [c, x] = cnv(256, 256);
+  const w = new Path2D(); w.moveTo(6, 128); w.bezierCurveTo(30, 30, 150, 0, 244, 30); w.bezierCurveTo(250, 80, 210, 120, 150, 130); w.bezierCurveTo(210, 150, 230, 210, 190, 236); w.bezierCurveTo(130, 250, 50, 200, 6, 140); w.closePath();
+  const g = x.createRadialGradient(0, 130, 10, 0, 130, 250); g.addColorStop(0, '#fff6d0'); g.addColorStop(.5, '#ffd36a'); g.addColorStop(1, '#d8901c');
+  x.fillStyle = g; x.fill(w); x.save(); x.clip(w);
+  x.strokeStyle = 'rgba(150,90,10,.75)'; x.lineWidth = 2; for (let i = 0; i < 9; i++) { const a = -1.2 + i * .3; x.beginPath(); x.moveTo(6, 132); x.quadraticCurveTo(80 * Math.cos(a), 132 + 80 * Math.sin(a) - 8, 270 * Math.cos(a), 132 + 270 * Math.sin(a)); x.stroke(); }
+  x.fillStyle = 'rgba(255,255,240,.9)'; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(nr(90, 210), nr(50, 210), nr(3, 6), 0, 6.283); x.fill(); }
+  x.restore(); x.lineWidth = 6; x.strokeStyle = '#b8780e'; x.stroke(w);
+  return tex(c); })());
+// shared shapes
+const jadePotGeo = keep(new THREE.LatheGeometry([[.001, 0], [.09, 0], [.1, .02], [.15, .1], [.165, .16], [.14, .24], [.07, .31], [.055, .34], [.075, .37], [.07, .385], [.03, .39], [.025, .42], [.001, .43]].map(([r, y]) => new THREE.Vector2(r, y - .2)), 28));
+const sachetGeo = keep((() => {
+  const body = new THREE.LatheGeometry([[.001, -.17], [.07, -.16], [.12, -.11], [.135, -.03], [.11, .06], [.05, .12], [.035, .15], [.06, .18], [.001, .185]].map(([r, y]) => new THREE.Vector2(r, y)), 24);
+  return body;
+})());
+const goldTrimGeo = keep((() => {
+  const p = []; const loop = new THREE.TorusGeometry(.05, .007, 6, 20); loop.translate(0, .24, 0); p.push(loop);
+  const knot = new THREE.SphereGeometry(.02, 10, 8); knot.translate(0, -.19, 0); p.push(knot);
+  const tas = new THREE.ConeGeometry(.04, .18, 12, 1, true); tas.translate(0, -.3, 0); p.push(tas);
+  return mergeGeometries(p);
+})());
+const fluteGeo = keep((() => { const g = new THREE.CylinderGeometry(.028, .028, .8, 18, 1); return g; })());
+const fluteTasselGeo = keep((() => { const p = []; const cord = new THREE.CylinderGeometry(.004, .004, .14, 5); cord.translate(0, -.47, 0); p.push(cord); const k = new THREE.SphereGeometry(.016, 8, 6); k.translate(0, -.55, 0); p.push(k); const t = new THREE.ConeGeometry(.03, .14, 10, 1, true); t.translate(0, -.63, 0); p.push(t); return mergeGeometries(p); })());
+const pinGeo = keep((() => { const p = []; const pin = new THREE.CylinderGeometry(.006, .003, .5, 6); pin.translate(0, -.26, 0); p.push(pin); const body = new THREE.CapsuleGeometry(.018, .14, 4, 8); p.push(body); for (const y of [-.12, -.18]) { const pearl = new THREE.SphereGeometry(.018, 10, 8); pearl.translate(.06, y, 0); p.push(pearl); } return mergeGeometries(p.map(g => g.index ? g : g)); })());
+const wingPlaneR = keep(new THREE.PlaneGeometry(.32, .32).translate(.16, 0, 0)), wingPlaneL = keep(wingPlaneR.clone().scale(-1, 1, 1));
+function makeItem(key) {
+  const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
+  const glow = (c, i = .9) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: .5 });
+  let flap = null;
+  if (key === 'koi') {
+    const kt = koiLanternTex(pick([0, 2, 3])), ft = finTexL('255,236,214', '255,150,90', '232,64,20', '196,36,12'), u = { uT: { value: rnd() * 9 }, uAmp: { value: .1 } };
+    const bm = new THREE.MeshStandardMaterial({ map: kt, emissive: 0xffffff, emissiveMap: kt, emissiveIntensity: .42, roughness: .85 });
+    const fm = new THREE.MeshStandardMaterial({ map: ft, emissive: 0xffffff, emissiveMap: ft, emissiveIntensity: .5, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    const tm = new THREE.MeshBasicMaterial({ vertexColors: true }); swim(bm, u); swim(fm, u); swim(tm, u); paperGlow(bm);
+    const f = new THREE.Group(); f.add(new THREE.Mesh(KL.body, bm), new THREE.Mesh(finGeo, fm), new THREE.Mesh(KL.trim, tm)); f.scale.setScalar(.62); f.rotation.y = Math.PI / 2; spin.add(f);
+    g.userData.tick = dt => u.uT.value += dt * 4;
+  } else if (key === 'jelly') {
+    const m = new THREE.MeshStandardMaterial({ map: jadeTex, emissive: 0x9ff0d4, emissiveMap: jadeTex, emissiveIntensity: .55, roughness: .25, metalness: .05, transparent: true, opacity: .92 });
+    const pot = new THREE.Mesh(jadePotGeo, m); pot.scale.setScalar(1.25); spin.add(pot);
+  } else if (key === 'butterfly') {
+    const wm = new THREE.MeshStandardMaterial({ map: goldWingTex, emissive: 0xffe0a0, emissiveMap: goldWingTex, emissiveIntensity: .5, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .4, metalness: .3 });
+    const r = new THREE.Group(), l = new THREE.Group(); r.add(new THREE.Mesh(wingPlaneR, wm)); l.add(new THREE.Mesh(wingPlaneL, wm));
+    const pin = new THREE.Mesh(pinGeo, glow(0xe8b24a, .35)); spin.add(r, l, pin); spin.rotation.z = .35;
+    flap = t => { const a = .5 + .35 * Math.sin(t * 2.2); r.rotation.y = -a; l.rotation.y = a; };
+  } else if (key === 'lotus') {
+    const s = new THREE.Mesh(sachetGeo, new THREE.MeshStandardMaterial({ map: silkTex, emissive: 0xff8090, emissiveMap: silkTex, emissiveIntensity: .45, roughness: .6 }));
+    spin.add(s, new THREE.Mesh(goldTrimGeo, glow(0xe0a040, .4))); spin.scale.setScalar(1.3);
+  } else {
+    const fl = new THREE.Mesh(fluteGeo, new THREE.MeshStandardMaterial({ map: fluteTex, emissive: 0xfff0b0, emissiveMap: fluteTex, emissiveIntensity: .2, roughness: .55 }));
+    spin.add(fl, new THREE.Mesh(fluteTasselGeo, glow(0xc8202a, .5))); spin.rotation.z = .9;
+  }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: ITEM_GLOW[key], transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.scale.setScalar(1.5); g.add(halo);
+  // a few motes of light circling and rising round it, so a pickup reads apart from the decorations
+  const SPN = 14, sp = new Float32Array(SPN * 3), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const motes = new THREE.Points(sg, new THREE.PointsMaterial({ size: .07, map: dot, color: ITEM_GLOW[key], transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending }));
+  motes.frustumCulled = false; g.add(motes);
+  const sparkle = t => { for (let i = 0; i < SPN; i++) { const f = (t * .25 + i / SPN) % 1, a = i * 2.4 + t * .9; sp[i * 3] = Math.cos(a) * (.42 - f * .15); sp[i * 3 + 1] = -.35 + f * 1.0; sp[i * 3 + 2] = Math.sin(a) * (.42 - f * .15); } sg.attributes.position.needsUpdate = true; motes.material.opacity = .9 * Math.sin(Math.PI * ((t * .25) % 1)) * 0 + .8; };
+  return { g, spin, halo, flap, sparkle, motes };
+}
+// placed in the walkable middle, never inside a post, tree, gate ring, bridge or person, a little to the left and right so you steer to them
+function placeItems(th) {
+  B.items = []; const key = th.key; if (!POEM_LINE[key]) return;
+  const got = COL[key] ??= new Set(), xl = (th.xLim ?? 4.4) - .6, boat = th.ride === 'boat';
+  const clear = (x, z) => !B.zBlock.some(([a, b]) => z > a - 1 && z < b + 1) && B.obst.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + .7) ** 2) && B.camObst.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + .7) ** 2);
+  for (let k = 0; k < ITEM_N; k++) {
+    const side = k % 2 ? 1 : -1; let z0 = THREE.MathUtils.lerp(4, -LEN + 14, (k + .5) / ITEM_N), x = 0, z = z0, ok = false;
+    for (let n = 0; n < 80 && !ok; n++) { x = side * (boat ? R(.9, 1.7) : Math.min(xl, R(1.3, 2.3))); z = z0 + R(-4, 4) * Math.min(1, n / 10 + .3); ok = clear(x, z); }
+    if (got.has(k)) continue;
+    const it = makeItem(key); it.k = k; it.key = key; it.base = new V3(x, groundY(z) + (boat ? 1.45 : 2.05), z); it.ph = R(0, 6.28); it.state = 0;
+    it.g.position.copy(it.base); B.group.add(it.g); B.items.push(it);
+  }
+}
+const bagEl = document.getElementById('bag'), lineEl = document.getElementById('line'), poemEl = document.getElementById('poem');
+// tiny drawings of each pickup for the bag
+function itemIcon(key) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.translate(32, 32);
+  x.fillStyle = '#ffe2a8'; x.strokeStyle = '#ffe2a8'; x.lineWidth = 2.4; x.lineCap = 'round';
+  if (key === 'koi') { x.beginPath(); x.ellipse(-2, 0, 17, 9, 0, 0, 6.283); x.fill(); x.beginPath(); x.moveTo(12, 0); x.lineTo(24, -10); x.lineTo(21, 0); x.lineTo(24, 10); x.closePath(); x.fill(); x.fillStyle = '#5a2010'; x.beginPath(); x.arc(-12, -2, 2.2, 0, 6.283); x.fill(); }
+  else if (key === 'jelly') { x.beginPath(); x.moveTo(-6, -20); x.lineTo(6, -20); x.lineTo(5, -14); x.bezierCurveTo(20, -8, 20, 12, 10, 18); x.lineTo(-10, 18); x.bezierCurveTo(-20, 12, -20, -8, -5, -14); x.closePath(); x.fill(); }
+  else if (key === 'butterfly') { for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 10, -6, 10, 8, s * -.5, 0, 6.283); x.fill(); x.beginPath(); x.ellipse(s * 8, 8, 7, 6, s * .5, 0, 6.283); x.fill(); } x.beginPath(); x.moveTo(0, -12); x.lineTo(0, 24); x.stroke(); }
+  else if (key === 'lotus') { x.beginPath(); x.moveTo(-4, -12); x.bezierCurveTo(-20, -4, -18, 16, 0, 16); x.bezierCurveTo(18, 16, 20, -4, 4, -12); x.closePath(); x.fill(); x.beginPath(); x.arc(0, -17, 5, 0, 6.283); x.stroke(); x.beginPath(); x.moveTo(0, 16); x.lineTo(0, 26); x.stroke(); }
+  else { x.rotate(.35); x.fillRect(-3.5, -20, 7, 34); x.fillStyle = '#5a2010'; for (const y of [-12, -5, 2]) { x.beginPath(); x.arc(0, y, 1.6, 0, 6.283); x.fill(); } x.strokeStyle = '#ff8a6a'; x.beginPath(); x.moveTo(0, 14); x.lineTo(0, 22); x.stroke(); x.fillStyle = '#ff8a6a'; x.beginPath(); x.moveTo(-4, 26); x.lineTo(4, 26); x.lineTo(0, 20); x.fill(); }
+  return c.toDataURL();
+}
+const ICONS = {};
+function renderBag() {
+  const key = world.th.key; if (!POEM_LINE[key]) { bagEl.innerHTML = ''; return; }
+  const got = COL[key] ?? new Set(); ICONS[key] ??= itemIcon(key);
+  let h = '<div class="slots">'; for (let k = 0; k < ITEM_N; k++) h += `<i class="${got.has(k) ? 'got' : ''}" style="${got.has(k) ? `background-image:url(${ICONS[key]})` : ''}"></i>`;
+  h += '</div><div class="streets">'; for (const w of WORLDS) if (POEM_LINE[w.key]) h += `<b class="${DONE[w.key] ? 'on' : ''}${w.key === key ? ' here' : ''}"></b>`;
+  bagEl.innerHTML = h + '</div>';
+}
+function showLine(txt) { lineEl.textContent = txt; lineEl.classList.add('on'); clearTimeout(showLine.t); showLine.t = setTimeout(() => lineEl.classList.remove('on'), 4200); }
+function showPoem() {
+  const cols = ['东风夜放花千树', '更吹落　星如雨', '宝马雕车香满路', '凤箫声动　玉壶光转', '一夜鱼龙舞', '蛾儿雪柳黄金缕', '笑语盈盈暗香去', '众里寻他千百度', '蓦然回首', '那人却在　灯火阑珊处'];
+  const found = Object.values(POEM_LINE);
+  poemEl.innerHTML = '<div class="scroll"><p class="ttl">青玉案·元夕</p>' + cols.map(c => {
+    let s = c; for (const f of found) s = s.replace(f, `<em>${f}</em>`); return `<p>${s}</p>`;
+  }).join('') + '<p class="by">辛弃疾</p></div>';
+  poemEl.classList.add('on');
+}
+poemEl.addEventListener('pointerdown', e => { e.stopPropagation(); poemEl.classList.remove('on'); });
+function sndPick(n) { const C = SND.ctx; if (!C || C.state !== 'running') return; const t = C.currentTime + .02; pluck(7 + n, t, .55); pluck(9 + n, t + .09, .4); bell(t + .05, 1760 * SND.rate * [1, 1.125, 1.25, 1.5, 1.667][n % 5], .03); }
+function sndLine() { const C = SND.ctx; if (!C || C.state !== 'running') return; const t = C.currentTime + .05; [5, 7, 8, 10, 12, 13].forEach((i, k) => pluck(i, t + k * .16, .45, { vib: k === 5 })); bell(t + 1, 1174.66 * SND.rate, .05); }
+function updateItems(t, dt) {
+  if (!world.items) return;
+  const eye = world.th.eye ?? 1.6;
+  for (const it of world.items) {
+    if (it.state === 2) continue;
+    it.g.userData.tick?.(dt) ?? it.spin.children[0]?.userData?.tick?.(dt);
+    it.flap?.(t + it.ph); it.sparkle(t + it.ph);
+    if (it.state === 1) {
+      // picked: it rises toward you, shrinks and is gone
+      it.a += dt / .6; const k = Math.min(1, it.a);
+      V.set(me.x, me.y + eye + .2, me.z - .6); it.g.position.lerpVectors(it.from, V, k * k); it.g.scale.setScalar(1 - k * .85); it.halo.material.opacity = .32 * (1 - k); it.motes.material.opacity = .8 * (1 - k);
+      if (k >= 1) { it.state = 2; it.g.visible = false; }
+      continue;
+    }
+    it.spin.rotation.y += dt * .6;
+    const p = it.g.position, bob = Math.sin(t * 1.3 + it.ph) * .07;
+    const dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz);
+    // within reach it drifts toward you
+    if (d < 1.7) { const pull = (1 - d / 1.7) * Math.min(1, dt * 3); p.x += dx * pull; p.z += dz * pull; } else { p.x += (it.base.x - p.x) * Math.min(1, dt); p.z += (it.base.z - p.z) * Math.min(1, dt); }
+    p.y = it.base.y + bob; it.halo.material.opacity = .26 + .08 * Math.sin(t * 2 + it.ph);
+    if (d < .85 && TR.state === 'idle') {
+      it.state = 1; it.a = 0; it.from = p.clone();
+      const got = COL[it.key]; got.add(it.k); sndPick(got.size - 1); renderBag();
+      if (got.size === ITEM_N && !DONE[it.key]) {
+        DONE[it.key] = true; setTimeout(() => { showLine(POEM_LINE[it.key]); sndLine(); renderBag(); }, 700);
+        if (Object.keys(POEM_LINE).every(k => DONE[k])) setTimeout(showPoem, 5600);
+      }
+    }
+  }
+}
+
 // ================= loop =================
 const START = Math.max(0, WORLDS.findIndex(w => w.key === location.hash.slice(1)));
 document.getElementById('veil').textContent = WORLDS[START].name;
@@ -1966,13 +2149,14 @@ function frame() {
   for (const f of world.flyers) f.update(t, dt);
   separateFlyers(dt);
   for (const fn of world.ticks) fn(t);
-  updatePeople(t, dt); updateDust(t, dt); sndTick(dt);
+  updatePeople(t, dt); updateDust(t, dt); sndTick(dt); updateItems(t, dt);
   mirror.material.uniforms.uTime.value = t;
   composer.render();
   if (++frames === 3) document.getElementById('veil').classList.add('off');
   requestAnimationFrame(frame);
 }
-window.__scene = { get world() { return world; }, me, goTo, WORLDS, crowdData, trioP, people, bodies, umb };
+window.__scene = { get world() { return world; }, me, goTo, WORLDS, crowdData, trioP, people, bodies, umb, COL, DONE, showPoem, showLine };
+renderBag();
 frame();
 </script>
 </body>
