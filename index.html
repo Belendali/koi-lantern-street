@@ -15,6 +15,12 @@ canvas{display:block;cursor:grab}
 canvas:active{cursor:grabbing}
 #veil{position:fixed;inset:0;background:#0b0609;display:flex;align-items:center;justify-content:center;color:#f3c58a;font:48px/1.2 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.25em;transition:opacity 1.8s ease;pointer-events:none}
 #veil.off{opacity:0}
+/* the street's name, small in the bottom-right corner while the scene opens */
+#name{position:fixed;right:22px;bottom:22px;text-align:right;pointer-events:none;color:#f3c58a;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#name b{display:block;font:400 18px/1.3 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.2em;margin-right:-.2em}
+#name i{display:block;font:italic 11px/1.4 Georgia,"Times New Roman",serif;letter-spacing:.08em;color:rgba(255,230,200,.75)}
+#veil.off~#name{animation:nameOut 1.8s 7s ease forwards}
+@keyframes nameOut{to{opacity:0}}
 #pass{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 2s ease-out;background:radial-gradient(ellipse 85% 70% at 50% 42%,#fffaf2 0%,var(--c,#ffb060) 52%,var(--c2,#40200a) 100%)}
 #pass.on{opacity:1;transition:opacity .85s ease-in}
 #title{position:fixed;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;color:#fffdf6;font:64px/1.2 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.3em;text-indent:.3em;text-shadow:0 0 24px var(--c,#ff9040),0 0 3px rgba(0,0,0,.45);opacity:0;transition:opacity 1.6s ease;pointer-events:none}
@@ -60,6 +66,7 @@ canvas:active{cursor:grabbing}
 </head>
 <body>
 <div id="veil"></div>
+<div id="name"><b></b><i></i></div>
 <div id="pass"></div>
 <div id="title"></div>
 <div id="joy"><i></i></div>
@@ -82,7 +89,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 // ================= the five worlds =================
 const LEN = 85; // length of each street; the gate to the next world stands at z = -LEN
 const WORLDS = [
-  { key: 'koi', name: '鱼灯夜街', seed: 20261203, flyer: 'koi', arch: 'street',
+  { key: 'koi', name: '鱼灯夜街', en: 'Koi Lantern Street', seed: 20261203, flyer: 'koi', arch: 'street',
     bg: 0x0a0610, fog: 0x5a2a12, glowC: 0xff7a2a, exposure: .92, star: 0xfff0d8,
     hemi: [0xffb070, 0x2a0e06], under: 0xff9a50, topL: 0xffc890, point: 0xffa04a,
     wood: [0x4e2614, 0x1c0803], slab: 0x66321a, dark: 0x24110a, tile: 0x1e1210,
@@ -93,7 +100,7 @@ const WORLDS = [
     lan: { g: ['#5a2c12', '#d9a065', '#fff4de'], rib: 'rgba(90,40,14,.22)', motif: 'koi', paper: true, types: [[0, .75], [1, .25]],
       cols: { cream: [1.5, 1.04, .5], gold: [1.7, .86, .28], amber: [1.62, .58, .18], red: [1.55, .3, .12] }, pick: ['cream', 'cream', 'gold', 'amber', 'red'], trim: [0x6a1e10, 0x2a0800] } },
   // a shallow moonlit canal: you drift through it in a little boat
-  { key: 'jelly', name: '海月夜市', seed: 777001, flyer: 'jelly', arch: 'canal', ride: 'boat', eye: 1.05, pitch: -.18, z0: 4.5, zMax: 5, xLim: 3,
+  { key: 'jelly', name: '海月夜市', en: 'Moon Jelly Night Market', seed: 777001, flyer: 'jelly', arch: 'canal', ride: 'boat', eye: 1.05, pitch: -.18, z0: 4.5, zMax: 5, xLim: 3,
     bg: 0x081436, fog: 0x1e3e86, glowC: 0x5aa0ff, exposure: .95, star: 0xe0ecff,
     hemi: [0x9ec4ff, 0x0a1030], under: 0x7aa8ff, topL: 0xc8dcff, point: 0x8ab4ff,
     wood: [0x1e2540, 0x050a1a], slab: 0x2a3456, dark: 0x0e1222, tile: 0x0c0f1c,
@@ -106,7 +113,7 @@ const WORLDS = [
     lan: { g: ['#101c40', '#7aa4e0', '#e4eeff'], rib: 'rgba(30,60,140,.22)', motif: 'waves', types: [[5, .55], [0, .45]],
       cols: { white: [1.2, 1.3, 1.55], ice: [.85, 1.15, 1.6], lav: [1.05, .9, 1.55], blue: [.55, .85, 1.6] }, pick: ['white', 'ice', 'ice', 'lav', 'blue'], trim: [0x8aa0c8, 0x101830] } },
   // a glass greenhouse arcade on one side, wooden shops on the other, gold bridges overhead
-  { key: 'butterfly', name: '蝶梦花街', seed: 31415, flyer: 'butterfly', arch: 'glass',
+  { key: 'butterfly', name: '蝶梦花街', en: 'Butterfly Dream Lane', seed: 31415, flyer: 'butterfly', arch: 'glass',
     bg: 0x140a2a, fog: 0x4a1c5a, glowC: 0xff6ac0, exposure: .9, star: 0xffe0f0,
     hemi: [0xffa8d8, 0x1e0828], under: 0xff88c0, topL: 0xffc8e8, point: 0xff90c8,
     wood: [0x4a2228, 0x180608], slab: 0x5a2a34, dark: 0x22100e, tile: 0x2a1a2a,
@@ -119,7 +126,7 @@ const WORLDS = [
       cols: { pink: [2.0, 1.2, 1.5], rose: [2.1, .85, 1.15], white: [1.9, 1.6, 1.7], lilac: [1.6, 1.1, 2.0], wis: [.8, .45, 1.35], wisL: [1.0, .62, 1.3] }, pick: ['pink', 'pink', 'rose', 'white', 'lilac'],
       typeCols: { 3: ['wis', 'wisL'] }, trim: [0xc8a050, 0x401020] } },
   // white marble and gold, a row of moon gates, giant lotus lanterns
-  { key: 'lotus', name: '莲灯月门', seed: 52013, flyer: 'lotus', arch: 'marble', xLim: 3.6,
+  { key: 'lotus', name: '莲灯月门', en: 'Lotus Lantern Moon Gates', seed: 52013, flyer: 'lotus', arch: 'marble', xLim: 3.6,
     bg: 0x0c0912, fog: 0x4a3024, glowC: 0xffa878, exposure: .8, star: 0xfff2e0,
     hemi: [0xffe2cc, 0x1c100a], under: 0xffc8a0, topL: 0xfff0e0, point: 0xffc490,
     wood: [0xb8a894, 0x140c08], slab: 0xc8bcac, dark: 0x8a6a3a, tile: 0x34343e,
@@ -132,7 +139,7 @@ const WORLDS = [
     lan: { g: ['#6a3a20', '#f0c8a8', '#fff6ee'], rib: 'rgba(160,90,40,.12)', motif: 'lotus', types: [[5, 1]],
       cols: { peach: [1.5, 1.1, .82], warm: [1.55, 1.2, .72], pink: [1.5, .95, .98] }, pick: ['peach', 'warm', 'warm', 'pink'], trim: [0xc8a050, 0x2a1a08] } },
   // a pale stone path between two water channels, bamboo groves, a white arcade and pavilions
-  { key: 'crane', name: '竹鹤灯巷', seed: 8086, flyer: 'crane', arch: 'bamboo', xLim: 2.8,
+  { key: 'crane', name: '竹鹤灯巷', en: 'Crane Bamboo Lane', seed: 8086, flyer: 'crane', arch: 'bamboo', xLim: 2.8,
     bg: 0x050805, fog: 0x2e3412, glowC: 0xd8d060, exposure: .76, star: 0xfff8d8,
     hemi: [0xfff0a0, 0x101a06], under: 0xd8e070, topL: 0xfff0c0, point: 0xffd070,
     wood: [0x4a3216, 0x1a1004], slab: 0x5e4420, dark: 0x1e1508, tile: 0x16120a,
@@ -2323,7 +2330,7 @@ function updateItems(t, dt) {
 
 // ================= loop =================
 const START = Math.max(0, WORLDS.findIndex(w => w.key === location.hash.slice(1)));
-document.getElementById('veil').textContent = WORLDS[START].name;
+document.querySelector('#name b').textContent = WORLDS[START].name; document.querySelector('#name i').textContent = WORLDS[START].en;
 buildWorld(START);
 me.z = world.th.z0 ?? 15; me.y = groundY(me.z);
 const clock = new THREE.Clock(); let t = 0, frames = 0;
