@@ -30,6 +30,7 @@ canvas:active{cursor:grabbing}
 #veil.off~#bag{opacity:1}
 #bag .slots{display:flex;gap:8px}
 #bag .slots i{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,230,200,.3);background:rgba(20,10,6,.25) center/22px no-repeat;transition:all .5s ease}
+#bag .slots i.todo{opacity:.4}
 #bag .slots i.got{border-color:rgba(255,214,150,.7);background-color:rgba(255,150,60,.22);box-shadow:0 0 12px rgba(255,170,90,.45);animation:pop .5s ease}
 @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 #bag .streets{display:flex;gap:6px}
@@ -42,6 +43,7 @@ canvas:active{cursor:grabbing}
 @keyframes hint{0%{opacity:0;transform:translateY(4px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}
 #line{position:fixed;left:0;right:0;top:30%;text-align:center;color:#fff6e4;font:44px/1.3 "Ma Shan Zheng","STKaiti","KaiTi",serif;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 22px var(--c,#ff9040),0 0 3px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity 1.6s ease,transform 1.6s ease;pointer-events:none}
 #line.on{opacity:1;transform:none}
+#line small{display:block;font:italic 16px/1.6 Georgia,"Times New Roman",serif;letter-spacing:.24em;text-indent:.24em;color:rgba(255,236,210,.9);margin-bottom:6px}
 @media (max-width:600px){#line{font-size:32px}}
 #poem{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,rgba(30,14,6,.78),rgba(10,4,2,.92));opacity:0;pointer-events:none;transition:opacity 2.4s ease}
 #poem.on{opacity:1;pointer-events:auto;cursor:pointer}
@@ -62,7 +64,7 @@ canvas:active{cursor:grabbing}
 <div id="title"></div>
 <div id="joy"><i></i></div>
 <div id="bag"></div>
-<div id="hint">Tap the white dots to collect</div>
+<div id="hint">Courier order: fetch these four · tap the white dots</div>
 <div id="line"></div>
 <div id="poem"></div>
 <button id="snd" aria-label="声音"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
@@ -1401,12 +1403,12 @@ function buildWorld(i) {
       const px = s * (Wx - 1.45), hit = (x0, x1, y0, y1, z0, z1) => B.solid.some(b => b[0] < x1 && b[1] > x0 && b[2] < y1 && b[3] > y0 && b[4] < z1 && b[5] > z0);
       // on the street face of the posts: a palace lantern on a little bracket, or a red fan
       const r1 = rnd();
-      if (r1 < .5) { const lx = px - s * .5; if (!hit(lx - .4, lx + .4, 1.9, 3.1, z - .6, z + .2)) { box('dark', .52, .06, .06, px - s * .26, 3.02, z - .2); box('dark', .03, .14, .03, lx, 2.95, z - .2); placeProp('palace', lx, 2.9, z - .2, rnd() * 6.28); } }
-      else if (r1 < .8 && !hit(px - s * .3 - .3, px - s * .3 + .3, 1.8, 2.7, z - .6, z + .2)) { placeProp('fan', px - s * .26, 2.25, z - .2, -s * Math.PI / 2, R(-.25, .25)); B.spots.push({ name: 'fan', x: px - s * .26, z: z - .2, s }); }
+      if (r1 < .5) { const lx = px - s * .5; if (!hit(lx - .4, lx + .4, 1.9, 3.1, z - .6, z + .2)) { box('dark', .52, .06, .06, px - s * .26, 3.02, z - .2); box('dark', .03, .14, .03, lx, 2.95, z - .2); B.spots.push({ name: 'palace', x: lx, z: z - .2, s, host: placeProp('palace', lx, 2.9, z - .2, rnd() * 6.28) }); } }
+      else if (r1 < .8 && !hit(px - s * .3 - .3, px - s * .3 + .3, 1.8, 2.7, z - .6, z + .2)) B.spots.push({ name: 'fan', x: px - s * .26, z: z - .2, s, host: placeProp('fan', px - s * .26, 2.25, z - .2, -s * Math.PI / 2, R(-.25, .25)) });
       // under the eaves, in front of the shop: a snack cart, a rabbit lantern on wheels, a bundle
       const r2 = rnd(), gx = s * (Wx - .75);
       if (bw > 5 && r2 < .38) { placeProp('cart', gx, 0, zc, (rnd() < .5 ? 1 : -1) * Math.PI / 2 + R(-.1, .1)); ob(gx, zc, 1.0); B.spots.push({ name: 'cart', x: gx, z: zc, s }); if (rnd() < .6) { const bz = zc + (rnd() < .5 ? 1 : -1) * 1.25; placeProp('bundle', gx + s * .15, 0, bz, R(0, 6.28)); ob(gx + s * .15, bz, .35); } }
-      else if (r2 < .66) { const bz = zc + R(-.8, .8); placeProp('bunny', gx - s * .1, 0, bz, -s * Math.PI / 2 + R(-.5, .5)); ob(gx - s * .1, bz, .5); B.spots.push({ name: 'bunny', x: gx - s * .1, z: bz, s }); }
+      else if (r2 < .66) { const bz = zc + R(-.8, .8); ob(gx - s * .1, bz, .5); B.spots.push({ name: 'bunny', x: gx - s * .1, z: bz, s, host: placeProp('bunny', gx - s * .1, 0, bz, -s * Math.PI / 2 + R(-.5, .5)) }); }
     }
   };
   const row = (s, Wx, o) => { let z = 14; while (z > -LEN - 12) { const bw = R(4.6, 7.5); building(s, Wx, z, bw, o); z -= bw; } };
@@ -1820,11 +1822,13 @@ function updateTransition(now) {
     scene.fog.color.copy(cTmp.set(th.fog)).lerp(nx.mist, k);
     if (TR.state === 'idle' && me.z < -LEN + 1.2) {
       TR.state = 'out'; TR.t0 = now;
+      if (th.key === 'koi' && COL.koi?.size === itemN('koi') && !DONE.koi) { DONE.koi = true; TR.delivered = 'koi'; }
       pass.style.setProperty('--c', hex(nx.glowC)); pass.style.setProperty('--c2', hex(nx.bg)); pass.classList.add('on');
     } else if (TR.state === 'out' && now - TR.t0 > 950) {
       goTo((world.i + 1) % WORLDS.length);
       TR.state = 'in'; TR.t0 = performance.now(); pass.classList.remove('on');
       ttl.textContent = world.th.name; ttl.classList.add('on'); setTimeout(() => ttl.classList.remove('on'), 2600);
+      if (TR.delivered) { const dk = TR.delivered; TR.delivered = null; setTimeout(() => { showLine(POEM_LINE[dk], 'Delivered'); sndLine(); renderBag(); if (Object.keys(POEM_LINE).every(k => DONE[k])) setTimeout(showPoem, 5000); }, 2800); }
       return;
     }
   }
@@ -2040,7 +2044,8 @@ for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, 
 const POEM_LINE = { koi: '一夜鱼龙舞', jelly: '玉壶光转', butterfly: '蛾儿雪柳黄金缕', lotus: '笑语盈盈暗香去', crane: '凤箫声动' };
 const ITEM_N = 5, COL = {}, DONE = {};
 // the koi street has its own four: a little fish lantern, candied haws from a snack cart, a bunny lantern and a fan
-const KOI_SET = ['fish', 'haw', 'bunny', 'fan'], KOI_NEAR = { haw: 'cart', bunny: 'bunny', fan: 'fan' };
+// you are a courier come through the gates: fetch the order, then hand it over at the far gate
+const KOI_SET = ['fish', 'haw', 'bunny', 'fan'], KOI_AT = { fish: 'palace', haw: 'cart', bunny: 'bunny', fan: 'fan' };
 const itemN = key => key === 'koi' ? KOI_SET.length : ITEM_N;
 const ITEM_GLOW = { koi: 0xff9a50, jelly: 0x7fe6c4, butterfly: 0xffd47a, lotus: 0xff90a8, crane: 0xd8f08a };
 // small hand-made canvas textures for the pickups
@@ -2088,11 +2093,33 @@ const hawStickGeo = keep(new THREE.CylinderGeometry(.006, .005, .62, 6).translat
 const hawBallGeo = keep(new THREE.SphereGeometry(.036, 16, 12));
 const hawMat = keep(new THREE.MeshStandardMaterial({ color: 0xc8121c, emissive: 0x7a0608, emissiveIntensity: .5, roughness: .18, metalness: .05 }));
 const stickMat = keep(new THREE.MeshStandardMaterial({ color: 0xd8b888, emissive: 0x6a4a28, emissiveIntensity: .3, roughness: .8 }));
-// a prop model cut down to pickup size, centred on the item
-function propInto(name, parent, size) {
-  const h = new THREE.Group(), P = PROP[name]; h.scale.setScalar(size / P.size); h.position.y = -size * .5; parent.add(h); h.userData.prop = null;
-  if (propSrc[name]) h.add(propSrc[name].clone()); else { loadProp(name); (propWait[name] ??= []).push(h); }
-  return h;
+// a straw post bristling with candied-haw sticks, standing by a snack cart
+const strawMat = keep(new THREE.MeshStandardMaterial({ color: 0xc89a50, emissive: 0x6a4818, emissiveIntensity: .35, roughness: .95 }));
+const strawGeo = keep(new THREE.CylinderGeometry(.1, .12, .42, 14, 1));
+const poleGeo = keep(new THREE.CylinderGeometry(.022, .026, 1.25, 8).translate(0, .625, 0));
+function hawStick() {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(hawStickGeo, stickMat));
+  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(hawBallGeo, hawMat); b.position.y = .2 - i * .068; b.scale.set(1, .9, 1); b.rotation.y = i; g.add(b); }
+  return g;
+}
+function hawBundle(n) {
+  const g = new THREE.Group(), sticks = [];
+  g.add(new THREE.Mesh(poleGeo, stickMat)); const head = new THREE.Mesh(strawGeo, strawMat); head.position.y = 1.32; g.add(head);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283, tilt = .55 + (i % 2) * .25, piv = new THREE.Group();
+    piv.position.y = 1.32; piv.rotation.set(0, a, 0); g.add(piv);
+    const st = hawStick(); st.rotation.x = tilt; st.position.set(0, Math.cos(tilt) * .24, Math.sin(tilt) * .24); st.scale.setScalar(1.25); piv.add(st); sticks.push(st);
+  }
+  return { g, sticks };
+}
+function fishLantern() {
+  const kt = koiLanternTex(pick([0, 2, 3])), ft = finTexL('255,236,214', '255,150,90', '232,64,20', '196,36,12'), u = { uT: { value: rnd() * 9 }, uAmp: { value: .06 } };
+  const bm = new THREE.MeshStandardMaterial({ map: kt, emissive: 0xffffff, emissiveMap: kt, emissiveIntensity: .42, roughness: .85 });
+  const fm = new THREE.MeshStandardMaterial({ map: ft, emissive: 0xffffff, emissiveMap: ft, emissiveIntensity: .5, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  const tm = new THREE.MeshBasicMaterial({ vertexColors: true }); swim(bm, u); swim(fm, u); swim(tm, u); paperGlow(bm);
+  const f = new THREE.Group(); f.add(new THREE.Mesh(KL.body, bm), new THREE.Mesh(finGeo, fm), new THREE.Mesh(KL.trim, tm)); f.scale.setScalar(.6);
+  f.userData.tick = dt => u.uT.value += dt * 2.5;
+  return f;
 }
 // the white tap dot: a soft core with a ring that keeps opening outward
 const tapCore = keep(radialTex([[0, 'rgba(255,255,255,1)'], [.36, 'rgba(255,255,255,1)'], [.5, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']]));
@@ -2105,18 +2132,11 @@ function makeTapDot() {
   g.userData.tick = (t, fade) => { const f = (t * .7) % 1; ring.scale.setScalar(.03 + f * .045); ring.material.opacity = .85 * (1 - f) * fade; core.scale.setScalar(.03 + .004 * Math.sin(t * 4.4)); core.material.opacity = fade; shade.material.opacity = .55 * fade; };
   return g;
 }
-function makeItem(key, k = 0) {
+function makeItem(key) {
   const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
   const glow = (c, i = .9) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: .5 });
   let flap = null;
-  const kind = key === 'koi' ? KOI_SET[k] : key;
-  if (kind === 'haw') {
-    spin.add(new THREE.Mesh(hawStickGeo, stickMat));
-    for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(hawBallGeo, hawMat); b.position.y = .2 - i * .068; b.scale.set(1, .9, 1); b.rotation.y = i; spin.add(b); }
-    spin.rotation.z = .25; spin.scale.setScalar(1.7);
-  } else if (kind === 'bunny') { propInto('bunny', spin, .55); }
-  else if (kind === 'fan') { propInto('fan', spin, .55); spin.rotation.x = .2; }
-  else if (key === 'koi') {
+  if (key === 'koi') {
     const kt = koiLanternTex(pick([0, 2, 3])), ft = finTexL('255,236,214', '255,150,90', '232,64,20', '196,36,12'), u = { uT: { value: rnd() * 9 }, uAmp: { value: .1 } };
     const bm = new THREE.MeshStandardMaterial({ map: kt, emissive: 0xffffff, emissiveMap: kt, emissiveIntensity: .42, roughness: .85 });
     const fm = new THREE.MeshStandardMaterial({ map: ft, emissive: 0xffffff, emissiveMap: ft, emissiveIntensity: .5, transparent: true, side: THREE.DoubleSide, depthWrite: false });
@@ -2155,16 +2175,41 @@ function placeItems(th) {
   const clear = (x, z) => !B.zBlock.some(([a, b]) => z > a - 1 && z < b + 1) && B.obst.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + .7) ** 2) && B.camObst.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + .7) ** 2);
   const N = itemN(key), used = new Set();
   for (let k = 0; k < N; k++) {
-    const side = k % 2 ? 1 : -1; let z0 = THREE.MathUtils.lerp(4, -LEN + 14, (k + .5) / N), x = 0, z = z0, ok = false, y = boat ? 1.45 : 2.05, fixed = false;
-    // a koi-street pickup waits beside the stall it comes from: the nearest free one of its kind
-    const near = key === 'koi' && KOI_NEAR[KOI_SET[k]];
-    const sp = near && B.spots.filter(o => o.name === near && !used.has(o)).sort((a, b) => Math.abs(a.z - z0) - Math.abs(b.z - z0))[0];
-    if (sp) { used.add(sp); x = sp.x - sp.s * (near === 'cart' ? 1.35 : near === 'bunny' ? 1.1 : .6); z = sp.z + (near === 'fan' ? .7 : 0); y = near === 'fan' ? 1.6 : 1.95; fixed = true; ok = true; }
+    const side = k % 2 ? 1 : -1; let z0 = THREE.MathUtils.lerp(4, -LEN + 14, (k + .5) / N), x = 0, z = z0, ok = false;
+    if (key === 'koi') { koiOrderItem(k, z0, used, got.has(k)); continue; }
     for (let n = 0; n < 80 && !ok; n++) { x = side * (boat ? R(.9, 1.7) : Math.min(xl, R(1.3, 2.3))); z = z0 + R(-4, 4) * Math.min(1, n / 10 + .3); ok = clear(x, z); }
     if (got.has(k)) continue;
-    const it = makeItem(key, k); it.k = k; it.key = key; it.fixed = fixed; it.base = new V3(x, groundY(z) + y, z); it.ph = R(0, 6.28); it.state = 0;
+    const it = makeItem(key); it.k = k; it.key = key; it.base = new V3(x, groundY(z) + (boat ? 1.45 : 2.05), z); it.ph = R(0, 6.28); it.state = 0;
     it.g.position.copy(it.base); B.group.add(it.g); B.items.push(it);
   }
+}
+// one thing on the order, found where it really is: the bunny lantern on the ground, the fan on its post,
+// a stick of candied haws from the straw post by a snack cart, a little fish lantern hung on a bracket
+function koiOrderItem(k, z0, used, taken) {
+  const kind = KOI_SET[k], at = KOI_AT[kind];
+  const sp = B.spots.filter(o => o.name === at && !used.has(o)).sort((a, b) => Math.abs(a.z - z0) - Math.abs(b.z - z0))[0];
+  if (!sp) return; used.add(sp);
+  const it = { k, key: 'koi', kind, state: 0, prop: true, ph: R(0, 6.28) };
+  if (kind === 'bunny' || kind === 'fan') {
+    if (taken) { sp.host.visible = false; return; }
+    it.g = sp.host; it.center = sp.host.position.clone().add(new V3(0, kind === 'bunny' ? .34 : .3, 0));
+  } else if (kind === 'haw') {
+    const bz = sp.z + (sp.z > -LEN + 8 ? -1.2 : 1.2), bx = sp.x - sp.s * .95, hb = hawBundle(7);
+    hb.g.position.set(bx, 0, bz); hb.g.rotation.y = rnd() * 6.28; B.group.add(hb.g); B.obst.push({ x: bx, z: bz, r: .3 });
+    hb.g.updateWorldMatrix(true, true);
+    if (taken) { hb.sticks[0].parent.remove(hb.sticks[0]); return; }
+    // the stick leaning most toward the street is the one you take
+    let best = hb.sticks[0], bd = -1e9; for (const st of hb.sticks) { st.getWorldPosition(V); const d = -sp.s * V.x; if (d > bd) { bd = d; best = st; } }
+    it.g = best; it.center = best.getWorldPosition(new V3());
+  } else {
+    if (taken) return;
+    sp.host.visible = false; // the palace lantern on this bracket makes way for a little fish lantern
+    const hang = new THREE.Group(), cord = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .3, 4).translate(0, -.15, 0), stickMat), f = fishLantern();
+    f.position.y = -.48; f.rotation.y = Math.PI / 2; hang.add(cord, f); hang.position.set(sp.x, 2.9, sp.z); B.group.add(hang);
+    it.g = hang; it.sway = true; it.tick = f.userData.tick; it.center = new V3(sp.x, 2.42, sp.z);
+  }
+  it.tap = makeTapDot(); it.tap.position.copy(it.center); B.group.add(it.tap);
+  B.items.push(it);
 }
 const bagEl = document.getElementById('bag'), lineEl = document.getElementById('line'), poemEl = document.getElementById('poem');
 // tiny drawings of each pickup for the bag
@@ -2188,12 +2233,14 @@ const ICONS = {};
 function renderBag() {
   const key = world.th.key; if (!POEM_LINE[key]) { bagEl.innerHTML = ''; return; }
   const got = COL[key] ?? new Set(), ic = k => { const id = key === 'koi' ? 'koi:' + KOI_SET[k] : key; return ICONS[id] ??= itemIcon(id); };
-  let h = '<div class="slots">'; for (let k = 0; k < itemN(key); k++) h += `<i class="${got.has(k) ? 'got' : ''}" style="${got.has(k) ? `background-image:url(${ic(k)})` : ''}"></i>`;
+  const order = key === 'koi';
+  let h = '<div class="slots">'; for (let k = 0; k < itemN(key); k++) h += `<i class="${got.has(k) ? 'got' : order ? 'todo' : ''}" style="${got.has(k) || order ? `background-image:url(${ic(k)})` : ''}"></i>`;
   h += '</div><div class="streets">'; for (const w of WORLDS) if (POEM_LINE[w.key]) h += `<b class="${DONE[w.key] ? 'on' : ''}${w.key === key ? ' here' : ''}"></b>`;
   bagEl.innerHTML = h + '</div>';
-  if (Object.values(COL).some(s => s.size)) document.getElementById('hint').classList.add('gone');
+  const hint = document.getElementById('hint'); if (Object.values(COL).some(s => s.size) && !hint.style.animation) hint.classList.add('gone');
 }
-function showLine(txt) { lineEl.textContent = txt; lineEl.classList.add('on'); clearTimeout(showLine.t); showLine.t = setTimeout(() => lineEl.classList.remove('on'), 4200); }
+function showLine(txt, sub) { lineEl.innerHTML = (sub ? `<small>${sub}</small>` : '') + txt; lineEl.classList.add('on'); clearTimeout(showLine.t); showLine.t = setTimeout(() => lineEl.classList.remove('on'), 4200); }
+function say(txt) { const h = document.getElementById('hint'); h.textContent = txt; h.classList.remove('gone'); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = 'hint 6s ease both'; }
 function showPoem() {
   const cols = ['东风夜放花千树', '更吹落　星如雨', '宝马雕车香满路', '凤箫声动　玉壶光转', '一夜鱼龙舞', '蛾儿雪柳黄金缕', '笑语盈盈暗香去', '众里寻他千百度', '蓦然回首', '那人却在　灯火阑珊处'];
   const found = Object.values(POEM_LINE);
@@ -2206,8 +2253,10 @@ poemEl.addEventListener('pointerdown', e => { e.stopPropagation(); poemEl.classL
 function sndPick(n) { const C = SND.ctx; if (!C || C.state !== 'running') return; const t = C.currentTime + .02; pluck(7 + n, t, .55); pluck(9 + n, t + .09, .4); bell(t + .05, 1760 * SND.rate * [1, 1.125, 1.25, 1.5, 1.667][n % 5], .03); }
 function sndLine() { const C = SND.ctx; if (!C || C.state !== 'running') return; const t = C.currentTime + .05; [5, 7, 8, 10, 12, 13].forEach((i, k) => pluck(i, t + k * .16, .45, { vib: k === 5 })); bell(t + 1, 1174.66 * SND.rate, .05); }
 function pickItem(it) {
-  it.state = 1; it.a = 0; it.from = it.g.position.clone(); it.tap.visible = false;
+  if (it.kind === 'haw') world.group.attach(it.g);
+  it.state = 1; it.a = 0; it.from = it.g.position.clone(); it.s0 = it.g.scale.x; it.tap.visible = false;
   const got = COL[it.key]; got.add(it.k); sndPick(got.size - 1); renderBag();
+  if (it.key === 'koi') { if (got.size === itemN('koi')) setTimeout(() => say('Order complete · deliver it at the gate'), 600); return; }
   if (got.size === itemN(it.key) && !DONE[it.key]) {
     DONE[it.key] = true; setTimeout(() => { showLine(POEM_LINE[it.key]); sndLine(); renderBag(); }, 700);
     if (Object.keys(POEM_LINE).every(k => DONE[k])) setTimeout(showPoem, 5600);
@@ -2219,7 +2268,7 @@ function tapItems(cx, cy) {
   let best = null, bd = 1e9;
   for (const it of world.items) {
     if (it.state) continue;
-    const p = it.g.position, d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 9) continue;
+    const p = it.center ?? it.g.position, d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 9) continue;
     V.copy(p).project(camera); if (V.z > 1) continue;
     const sx = (V.x * .5 + .5) * innerWidth, sy = (-V.y * .5 + .5) * innerHeight, r = Math.hypot(sx - cx, sy - cy);
     if (r < 70 + 160 / Math.max(1, d) && r < bd) { bd = r; best = it; }
@@ -2231,21 +2280,27 @@ function updateItems(t, dt) {
   const eye = world.th.eye ?? 1.6;
   for (const it of world.items) {
     if (it.state === 2) continue;
-    it.g.userData.tick?.(dt) ?? it.spin.children[0]?.userData?.tick?.(dt);
-    it.flap?.(t + it.ph); it.sparkle(t + it.ph);
+    if (it.prop) it.tick?.(dt); else { it.g.userData.tick?.(dt) ?? it.spin.children[0]?.userData?.tick?.(dt); it.flap?.(t + it.ph); it.sparkle(t + it.ph); }
     if (it.state === 1) {
       // picked: it rises toward you, shrinks and is gone
       it.a += dt / .6; const k = Math.min(1, it.a);
-      V.set(me.x, me.y + eye + .2, me.z - .6); it.g.position.lerpVectors(it.from, V, k * k); it.g.scale.setScalar(1 - k * .85); it.halo.material.opacity = .32 * (1 - k); it.motes.material.opacity = .8 * (1 - k);
+      V.set(me.x, me.y + eye + .2, me.z - .6); it.g.position.lerpVectors(it.from, V, k * k); it.g.scale.setScalar(it.s0 * (1 - k * .85));
+      if (!it.prop) { it.halo.material.opacity = .32 * (1 - k); it.motes.material.opacity = .8 * (1 - k); }
       if (k >= 1) { it.state = 2; it.g.visible = false; }
+      continue;
+    }
+    if (it.prop) {
+      // the real thing stays where it is; only its white dot breathes
+      if (it.sway) it.g.rotation.z = Math.sin(t * 1.1 + it.ph) * .05;
+      it.tap.userData.tick(t + it.ph, THREE.MathUtils.clamp((16 - Math.hypot(me.x - it.center.x, me.z - it.center.z)) / 5, 0, 1));
       continue;
     }
     it.spin.rotation.y += dt * .6;
     const p = it.g.position, bob = Math.sin(t * 1.3 + it.ph) * .07;
     const dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz);
     it.tap.userData.tick(t + it.ph, THREE.MathUtils.clamp((16 - d) / 5, 0, 1));
-    // within reach it drifts toward you (the ones by a stall stay put)
-    if (it.fixed) { p.x = it.base.x; p.z = it.base.z; } else if (d < 1.7) { const pull = (1 - d / 1.7) * Math.min(1, dt * 3); p.x += dx * pull; p.z += dz * pull; } else { p.x += (it.base.x - p.x) * Math.min(1, dt); p.z += (it.base.z - p.z) * Math.min(1, dt); }
+    // within reach it drifts toward you
+    if (d < 1.7) { const pull = (1 - d / 1.7) * Math.min(1, dt * 3); p.x += dx * pull; p.z += dz * pull; } else { p.x += (it.base.x - p.x) * Math.min(1, dt); p.z += (it.base.z - p.z) * Math.min(1, dt); }
     p.y = it.base.y + bob; it.halo.material.opacity = .26 + .08 * Math.sin(t * 2 + it.ph);
     if (d < .85 && TR.state === 'idle') pickItem(it);
   }
