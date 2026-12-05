@@ -1401,14 +1401,14 @@ function buildWorld(i) {
     }
     if (th.props && z < 6 && z - bw > -LEN + 4) {
       const px = s * (Wx - 1.45), hit = (x0, x1, y0, y1, z0, z1) => B.solid.some(b => b[0] < x1 && b[1] > x0 && b[2] < y1 && b[3] > y0 && b[4] < z1 && b[5] > z0);
-      // on the street face of the posts: a palace lantern on a little bracket, or a red fan
+      // on the street face of the posts: a palace lantern on a little bracket, or a spot where the one fan of the order may hang
       const r1 = rnd();
       if (r1 < .5) { const lx = px - s * .5; if (!hit(lx - .4, lx + .4, 1.9, 3.1, z - .6, z + .2)) { box('dark', .52, .06, .06, px - s * .26, 3.02, z - .2); box('dark', .03, .14, .03, lx, 2.95, z - .2); B.spots.push({ name: 'palace', x: lx, z: z - .2, s, host: placeProp('palace', lx, 2.9, z - .2, rnd() * 6.28) }); } }
-      else if (r1 < .8 && !hit(px - s * .3 - .3, px - s * .3 + .3, 1.8, 2.7, z - .6, z + .2)) B.spots.push({ name: 'fan', x: px - s * .26, z: z - .2, s, host: placeProp('fan', px - s * .26, 2.25, z - .2, -s * Math.PI / 2, R(-.25, .25)) });
-      // under the eaves, in front of the shop: a snack cart, a rabbit lantern on wheels, a bundle
+      else if (r1 < .8 && !hit(px - s * .3 - .3, px - s * .3 + .3, 1.8, 2.7, z - .6, z + .2)) { const ry = -s * Math.PI / 2, rz = R(-.25, .25), fx = px - s * .26; B.spots.push({ name: 'fan', x: fx, z: z - .2, s, place: () => placeProp('fan', fx, 2.25, z - .2, ry, rz) }); }
+      // under the eaves, in front of the shop: a snack cart and a bundle, or a spot where the one bunny lantern of the order may sit
       const r2 = rnd(), gx = s * (Wx - .75);
       if (bw > 5 && r2 < .38) { placeProp('cart', gx, 0, zc, (rnd() < .5 ? 1 : -1) * Math.PI / 2 + R(-.1, .1)); ob(gx, zc, 1.0); B.spots.push({ name: 'cart', x: gx, z: zc, s }); if (rnd() < .6) { const bz = zc + (rnd() < .5 ? 1 : -1) * 1.25; placeProp('bundle', gx + s * .15, 0, bz, R(0, 6.28)); ob(gx + s * .15, bz, .35); } }
-      else if (r2 < .66) { const bz = zc + R(-.8, .8); ob(gx - s * .1, bz, .5); B.spots.push({ name: 'bunny', x: gx - s * .1, z: bz, s, host: placeProp('bunny', gx - s * .1, 0, bz, -s * Math.PI / 2 + R(-.5, .5)) }); }
+      else if (r2 < .66) { const bz = zc + R(-.8, .8); ob(gx - s * .1, bz, .5); const ry = -s * Math.PI / 2 + R(-.5, .5); B.spots.push({ name: 'bunny', x: gx - s * .1, z: bz, s, place: () => placeProp('bunny', gx - s * .1, 0, bz, ry) }); }
     }
   };
   const row = (s, Wx, o) => { let z = 14; while (z > -LEN - 12) { const bw = R(4.6, 7.5); building(s, Wx, z, bw, o); z -= bw; } };
@@ -2191,7 +2191,8 @@ function koiOrderItem(k, z0, used, taken) {
   if (!sp) return; used.add(sp);
   const it = { k, key: 'koi', kind, state: 0, prop: true, ph: R(0, 6.28) };
   if (kind === 'bunny' || kind === 'fan') {
-    if (taken) { sp.host.visible = false; return; }
+    if (taken) return;
+    sp.host = sp.place(); // the one and only bunny lantern / fan in the street
     it.g = sp.host; it.center = sp.host.position.clone().add(new V3(0, kind === 'bunny' ? .34 : .3, 0));
   } else if (kind === 'haw') {
     const bz = sp.z + (sp.z > -LEN + 8 ? -1.2 : 1.2), bx = sp.x - sp.s * .95, hb = hawBundle(7);
