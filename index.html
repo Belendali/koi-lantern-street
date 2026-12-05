@@ -1263,6 +1263,8 @@ function separateFlyers(dt) {
 // ================= props: real models found for each street =================
 // loaded once (meshopt-compressed glb), then cloned wherever a street asks for one; until a file arrives
 // its spots wait as empty groups and fill in as soon as it does
+// The Artifact host cannot serve .glb files, so outside Pages/localhost the models come from Pages.
+const MODEL_BASE = /github\.io$|^localhost$|^127\./.test(location.hostname) ? 'models/' : 'https://belendali.github.io/koi-lantern-street/models/';
 const PROP = {
   palace: { file: 'palace_lantern', size: .95, fit: 'y', glow: .9 },    // six-sided palace lantern, hung from a bracket on a post
   fan: { file: 'newyear', size: .72, fit: 'x', glow: .3 },              // red folding fan on the face of a post
@@ -1276,7 +1278,7 @@ function loadProp(name) {
   if (propSrc[name] || propWait[name]) return;
   propWait[name] = [];
   const P = PROP[name];
-  gltfLoader.load(`models/${P.file}.glb?v=1`, g => {
+  gltfLoader.load(`${MODEL_BASE}${P.file}.glb?v=1`, g => {
     const o = g.scene;
     // night-street materials: matte, a little lit from within so they read in lantern light
     o.traverse(m => { if (m.isMesh) { const mt = m.material; mt.metalness = 0; mt.roughness = Math.max(.7, mt.roughness ?? 1); mt.metalnessMap = null; if (mt.map) { mt.emissive = new THREE.Color(1, .92, .82); mt.emissiveMap = mt.map; mt.emissiveIntensity = P.glow; } mt.userData.keep = true; m.geometry.userData.keep = true; for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (mt[k]) mt[k].userData.keep = true; m.castShadow = m.receiveShadow = false; } });
